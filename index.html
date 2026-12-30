@@ -1,0 +1,4054 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zombie Survivor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: #12151c;
+      color: #f4f6fb;
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      gap: 8px;
+      padding: 10px;
+      overflow-x: hidden;
+    }
+
+    .hud {
+      width: 800px;
+      max-width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: #1c2230;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #2d374d;
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+
+    .hp-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hp-bar-bg {
+      width: 74px;
+      height: 10px;
+      background: #333b4d;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .hp-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: #2ecc71;
+      transition: width 0.15s ease, background-color 0.2s ease;
+    }
+
+    .hud-btn {
+      background: #2563eb;
+      color: #fff;
+      border: 1px solid #60a5fa;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hud-btn.closet-btn {
+      background: #0d9488;
+      border-color: #5eead4;
+    }
+
+    .hud-btn.wheel-btn {
+      background: #d97706;
+      border-color: #fcd34d;
+    }
+
+    .hud-btn.bag-btn {
+      background: #16a34a;
+      border-color: #86efac;
+    }
+
+    .hud-btn.redeem-btn {
+      background: #e11d48;
+      border-color: #fda4af;
+    }
+
+    .hud-btn.music-btn {
+      background: #7c3aed;
+      border-color: #c4b5fd;
+    }
+
+    .hud-btn.menu-btn {
+      background: #475569;
+      border-color: #94a3b8;
+    }
+
+    .canvas-stage {
+      width: 800px;
+      max-width: 100%;
+      perspective: 900px;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #2d374d;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      transform: rotateX(10deg) scale(0.99);
+      transform-origin: center center;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #1a241d;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .boss-hud {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 55%;
+      max-width: 380px;
+      background: rgba(15, 18, 25, 0.88);
+      border: 1px solid rgba(255, 82, 82, 0.6);
+      border-radius: 8px;
+      padding: 6px 10px;
+      z-index: 6;
+      display: none;
+    }
+
+    .boss-hud.active {
+      display: block;
+    }
+
+    .boss-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #ff6b6b;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .boss-bar-bg {
+      width: 100%;
+      height: 9px;
+      background: #2e1d24;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .boss-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff3b3b, #ff922b);
+      transition: width 0.12s linear;
+    }
+
+    .toast {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      z-index: 7;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .joystick-zone {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      z-index: 3;
+      touch-action: none;
+    }
+
+    .joystick-knob {
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.75);
+      border: 2px solid #e0f2fe;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .aim-fire-pad {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      background: rgba(255, 82, 82, 0.08);
+      border: 2px dashed rgba(255, 138, 138, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      touch-action: none;
+    }
+
+    .fire-stick {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: rgba(255, 82, 82, 0.85);
+      border: 2px solid #fecaca;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+    }
+
+    .fire-stick.active {
+      background: rgba(255, 56, 56, 0.98);
+      box-shadow: 0 0 16px rgba(255, 82, 82, 0.75);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 20, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      text-align: center;
+      padding: 16px 12px;
+      z-index: 20;
+      overflow-y: auto;
+    }
+
+    .overlay.center-overlay {
+      justify-content: center;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .close-x-btn {
+      position: sticky;
+      top: 0;
+      margin-left: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #94a3b8;
+      font-size: 1.1rem;
+      font-weight: 900;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 25;
+      flex-shrink: 0;
+    }
+
+    .close-x-btn:hover {
+      background: #ef4444;
+      border-color: #fecaca;
+    }
+
+    .overlay h1 {
+      font-size: 1.4rem;
+      color: #ff5252;
+    }
+
+    .overlay h2 {
+      font-size: 1.18rem;
+      color: #38bdf8;
+    }
+
+    .overlay p {
+      color: #cbd5e1;
+      max-width: 540px;
+      line-height: 1.32;
+      font-size: 0.78rem;
+    }
+
+    .picker-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .picker-title {
+      font-size: 0.68rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .option-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .option-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .option-row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .opt-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      padding: 5px 6px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .opt-btn.selected {
+      background: #2563eb;
+      border-color: #93c5fd;
+      color: #fff;
+    }
+
+    .passcode-box {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      max-width: 440px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .passcode-input {
+      flex: 1;
+      min-width: 150px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .start-btn {
+      background: #ff5252;
+      color: white;
+      border: none;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .shop-btn {
+      background: #0284c7;
+      color: white;
+      border: 1px solid #7dd3fc;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .closet-open-btn {
+      background: #0d9488;
+      color: white;
+      border: 1px solid #5eead4;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .wheel-open-btn {
+      background: #d97706;
+      color: white;
+      border: 1px solid #fcd34d;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bag-open-btn {
+      background: #16a34a;
+      color: white;
+      border: 1px solid #86efac;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .redeem-open-btn {
+      background: #e11d48;
+      color: white;
+      border: 1px solid #fda4af;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .music-open-btn {
+      background: #7c3aed;
+      color: white;
+      border: 1px solid #c4b5fd;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #64748b;
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .shop-list {
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      padding-bottom: 8px;
+    }
+
+    .shop-cat-header {
+      grid-column: 1 / -1;
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding-top: 6px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 2px;
+    }
+
+    .closet-outfit-grid {
+      width: 100%;
+      max-width: 540px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .outfit-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+    }
+
+    .outfit-card-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 0.76rem;
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      flex-shrink: 0;
+    }
+
+    .outfit-btn {
+      background: #0d9488;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .outfit-btn.equipped {
+      background: #16a34a;
+    }
+
+    .outfit-btn:disabled {
+      background: #475569;
+      color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .shop-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+    }
+
+    .shop-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 0.78rem;
+      gap: 4px;
+    }
+
+    .shop-card-meta {
+      font-size: 0.68rem;
+      color: #94a3b8;
+    }
+
+    .shop-action-btn {
+      background: #0ea5e9;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .shop-action-btn.equipped {
+      background: #16a34a;
+    }
+
+    .shop-action-btn:disabled {
+      background: #475569;
+      color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 184px;
+      height: 184px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-top: 18px solid #facc15;
+      z-index: 4;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+    }
+
+    #wheelCanvas {
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      border: 4px solid #fbbf24;
+      transition: transform 2.4s cubic-bezier(0.17, 0.89, 0.32, 1.04);
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.35);
+    }
+
+    .wheel-prizes-grid {
+      width: 100%;
+      max-width: 540px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .wheel-prize-chip {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .track-list {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .track-item {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .track-item.active {
+      background: #4c1d95;
+      border-color: #c4b5fd;
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hp-wrapper">
+      <span>HP:</span>
+      <div class="hp-bar-bg">
+        <div id="hpBar" class="hp-bar-fill"></div>
+      </div>
+      <span id="hpText">100</span>
+    </div>
+    <div>Karakter: <span id="genderText">Cowok</span></div>
+    <div>Baju: <span id="outfitText">Hitam</span></div>
+    <div>Pet: <span id="petText">Tidak Ada</span></div>
+    <div>Buff: <span id="buffText">Normal</span></div>
+    <div>Area: <span id="areaText">Kota</span></div>
+    <div>Mode: <span id="diffText">Easy</span></div>
+    <div>Senjata: <span id="weaponText">Pistol</span></div>
+    <div>Coin: <span id="coinText">0</span></div>
+    <div>Diamond: <span id="diamondText">0</span></div>
+    <div>Wave: <span id="waveText">1</span></div>
+    <div>Sisa: <span id="remainText">0</span></div>
+    <div>Skor: <span id="scoreText">0</span></div>
+    <button type="button" class="hud-btn redeem-btn" onclick="openRedeem(true)">Redeem</button>
+    <button type="button" class="hud-btn wheel-btn" onclick="openWheel(true)">Roda (50 ◆)</button>
+    <button type="button" class="hud-btn bag-btn" onclick="openBag(true)">Tas</button>
+    <button type="button" class="hud-btn closet-btn" onclick="openCloset(true)">Lemari</button>
+    <button type="button" class="hud-btn" onclick="openShop(true)">Shop</button>
+    <button type="button" class="hud-btn music-btn" onclick="openMusicMenu(true)">Musik</button>
+    <button type="button" class="hud-btn menu-btn" onclick="goToMainMenu()">Menu</button>
+  </div>
+
+  <div class="canvas-stage">
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+      <div id="bossHud" class="boss-hud">
+        <div class="boss-label">
+          <span id="bossName">BOSS ZOMBIE</span>
+          <span id="bossHpText">0 / 0</span>
+        </div>
+        <div class="boss-bar-bg">
+          <div id="bossBar" class="boss-bar-fill"></div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast"></div>
+
+      <div id="joystickZone" class="joystick-zone">
+        <div id="joystickKnob" class="joystick-knob"></div>
+      </div>
+
+      <div id="aimFirePad" class="aim-fire-pad">
+        <div id="fireStick" class="fire-stick">TEMBAK</div>
+      </div>
+
+      <div id="startOverlay" class="overlay center-overlay">
+        <h1>ZOMBIE SURVIVOR</h1>
+        <p>
+          +5 zombie tiap 5 wave | Kode Redeem: <b>NEWGAMES</b> (100 ◆ + Baju Natal Redeem). Sandi: <b id="activePasscodeText">Belum ada</b>
+        </p>
+
+        <div class="passcode-box">
+          <input id="passcodeInput" type="text" class="passcode-input" placeholder="Buat / ketik sandi save kamu..." />
+          <button type="button" class="secondary-btn" onclick="saveWithPasscode()">Simpan Sandi</button>
+          <button type="button" class="secondary-btn" onclick="loadWithPasscode()">Muat Sandi</button>
+        </div>
+
+        <div class="picker-group">
+          <div class="picker-title">Pilih Karakter</div>
+          <div class="option-row-2" id="genderOptions">
+            <button type="button" class="opt-btn selected" onclick="selectGender('cowok', this)">Cowok</button>
+            <button type="button" class="opt-btn" onclick="selectGender('cewek', this)">Cewek</button>
+          </div>
+        </div>
+
+        <div class="picker-group">
+          <div class="picker-title">Pilih Area</div>
+          <div class="option-row-3" id="areaOptions">
+            <button type="button" class="opt-btn selected" onclick="selectArea('kota', this)">Kota</button>
+            <button type="button" class="opt-btn" onclick="selectArea('desa', this)">Desa</button>
+            <button type="button" class="opt-btn" onclick="selectArea('hutan', this)">Hutan</button>
+          </div>
+        </div>
+
+        <div class="picker-group">
+          <div class="picker-title">Pilih Level Kesulitan</div>
+          <div class="option-row-4" id="diffOptions">
+            <button type="button" class="opt-btn selected" onclick="selectDiff('easy', this)">Easy</button>
+            <button type="button" class="opt-btn" onclick="selectDiff('normal', this)">Normal</button>
+            <button type="button" class="opt-btn" onclick="selectDiff('medium', this)">Medium</button>
+            <button type="button" class="opt-btn" onclick="selectDiff('hard', this)">Hard</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="startBtn" class="start-btn" type="button" onclick="startGameNow()">Mulai Main</button>
+          <button class="redeem-open-btn" type="button" onclick="openRedeem(false)">Redeem</button>
+          <button class="wheel-open-btn" type="button" onclick="openWheel(false)">Roda (50 ◆)</button>
+          <button class="bag-open-btn" type="button" onclick="openBag(false)">Tas</button>
+          <button class="closet-open-btn" type="button" onclick="openCloset(false)">Lemari</button>
+          <button class="shop-btn" type="button" onclick="openShop(false)">Shop (<span id="menuDiamondCount">0</span> ◆)</button>
+          <button class="music-open-btn" type="button" onclick="openMusicMenu(false)">Musik</button>
+        </div>
+      </div>
+
+      <div id="redeemOverlay" class="overlay center-overlay hidden">
+        <button type="button" class="close-x-btn" aria-label="Tutup Menu Redeem" onclick="closeRedeem()">&times;</button>
+        <h2>KODE REDEEM</h2>
+        <p>Berlaku selamanya! Masukkan kode <b>NEWGAMES</b> untuk dapat <b>100 Diamond</b> + <b>Baju Natal Redeem</b> (berbeda dari Baju Natal Roda).</p>
+
+        <div class="passcode-box">
+          <input id="redeemInput" type="text" class="passcode-input" placeholder="Ketik kode redeem (contoh: NEWGAMES)..." />
+          <button type="button" class="start-btn" onclick="claimRedeemCode()">Klaim Kode</button>
+        </div>
+
+        <div id="redeemStatusText" style="font-size:0.78rem;font-weight:800;color:#86efac;min-height:18px;">
+          Kode aktif selamanya: NEWGAMES
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="closet-open-btn" onclick="openCloset(true)">Buka Lemari</button>
+          <button type="button" class="secondary-btn" onclick="closeRedeem()">Tutup</button>
+          <button type="button" class="start-btn" onclick="goToMainMenu()">Ke Menu</button>
+        </div>
+      </div>
+
+      <div id="wheelOverlay" class="overlay center-overlay hidden">
+        <button type="button" class="close-x-btn" aria-label="Tutup Roda Putar" onclick="closeWheel()">&times;</button>
+        <h2>RODA PUTAR (50 ◆ / PUTAR)</h2>
+        <p>Diamond: <b id="wheelDiamondText">0 ◆</b> | Pet total <b>5%</b>, sisa <b>95%</b> setara (Baju Natal, Coin, Potion 2×)</p>
+
+        <div class="wheel-stage">
+          <div class="wheel-pointer"></div>
+          <canvas id="wheelCanvas" width="176" height="176"></canvas>
+        </div>
+
+        <div id="wheelResultText" style="font-size:0.8rem;font-weight:800;color:#fde047;min-height:18px;">Siap diputar!</div>
+
+        <div class="wheel-prizes-grid">
+          <div class="wheel-prize-chip">🐱 Kucing (~1.67%)</div>
+          <div class="wheel-prize-chip">🐶 Anjing (~1.67%)</div>
+          <div class="wheel-prize-chip">🐺 Serigala (~1.67%)</div>
+          <div class="wheel-prize-chip">🎄 Baju Natal (~15.8%)</div>
+          <div class="wheel-prize-chip">🪙 120 Coin (~15.8%)</div>
+          <div class="wheel-prize-chip">⚡ Speed 2× (~15.8%)</div>
+          <div class="wheel-prize-chip">💥 DMG 2× (~15.8%)</div>
+          <div class="wheel-prize-chip">🧪 Coin &amp; DM 2× (~31.7%)</div>
+        </div>
+
+        <div class="btn-row">
+          <button id="spinWheelBtn" type="button" class="start-btn" onclick="spinWheelOnce()">Putar Roda (50 ◆)</button>
+          <button type="button" class="bag-open-btn" onclick="openBag(true)">Buka Tas</button>
+          <button type="button" class="secondary-btn" onclick="closeWheel()">Tutup</button>
+        </div>
+      </div>
+
+      <div id="bagOverlay" class="overlay center-overlay hidden">
+        <button type="button" class="close-x-btn" aria-label="Tutup Tas" onclick="closeBag()">&times;</button>
+        <h2>TAS POTION &amp; PET</h2>
+        <p id="bagStatusText">Pakai potion dari Tas untuk mendapatkan efek 2× (durasi 25 detik/pakai).</p>
+
+        <div id="bagPotionGrid" class="shop-list"></div>
+
+        <div class="picker-group">
+          <div class="picker-title">Pet Dimiliki (Klik untuk Pakai / Lepas)</div>
+          <div id="bagPetRow" class="option-row-4"></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="wheel-open-btn" onclick="openWheel(true)">Roda Putar (50 ◆)</button>
+          <button type="button" class="secondary-btn" onclick="closeBag()">Tutup Tas</button>
+          <button type="button" class="start-btn" onclick="goToMainMenu()">Ke Menu</button>
+        </div>
+      </div>
+
+      <div id="closetOverlay" class="overlay center-overlay hidden">
+        <button type="button" class="close-x-btn" aria-label="Tutup Lemari" onclick="closeCloset()">&times;</button>
+        <h2>LEMARI KARAKTER & BAJU</h2>
+        <p>Coin kamu: <b id="closetCoinText">0</b> | Karakter: <b id="closetGenderText">Cowok</b> | Baju: <b id="closetOutfitText">Hitam</b></p>
+
+        <div class="picker-group">
+          <div class="picker-title">Ganti Karakter</div>
+          <div class="option-row-2">
+            <button type="button" id="closetGenderCowok" class="opt-btn" onclick="setGenderFromCloset('cowok')">Cowok</button>
+            <button type="button" id="closetGenderCewek" class="opt-btn" onclick="setGenderFromCloset('cewek')">Cewek</button>
+          </div>
+        </div>
+
+        <div id="closetOutfitGrid" class="closet-outfit-grid"></div>
+
+        <div class="btn-row">
+          <button type="button" class="secondary-btn" onclick="closeCloset()">Tutup Lemari</button>
+          <button type="button" class="start-btn" onclick="goToMainMenu()">Ke Menu</button>
+        </div>
+      </div>
+
+      <div id="shopOverlay" class="overlay hidden">
+        <button type="button" class="close-x-btn" aria-label="Tutup Shop" onclick="closeShop()">&times;</button>
+        <h2>SHOP SENJATA AWAL</h2>
+        <p>Diamond kamu: <b id="shopDiamondText">0 ◆</b> | Senjata awal aktif: <b id="shopStarterWeaponText">Pistol</b></p>
+        <div id="shopList" class="shop-list"></div>
+        <div class="btn-row">
+          <button type="button" class="secondary-btn" onclick="closeShop()">Keluar Shop</button>
+          <button type="button" class="start-btn" onclick="goToMainMenu()">Ke Menu</button>
+        </div>
+      </div>
+
+      <div id="musicOverlay" class="overlay center-overlay hidden">
+        <button type="button" class="close-x-btn" aria-label="Tutup Menu Musik" onclick="closeMusicMenu()">&times;</button>
+        <h2>MUSIK PLAYER</h2>
+        <p>Lagu aktif: <b id="activeTrackLabel">Mati (Tanpa Musik)</b></p>
+        <div id="trackList" class="track-list"></div>
+        <div class="btn-row">
+          <button type="button" class="shop-btn" onclick="togglePlayPauseMusic()">Play / Pause</button>
+          <button type="button" class="secondary-btn" onclick="stopMusic()">Stop</button>
+          <button type="button" class="secondary-btn" onclick="document.getElementById('localAudioInput').click()">Muat File Lagu</button>
+          <button type="button" class="start-btn" onclick="goToMainMenu()">Ke Menu</button>
+        </div>
+        <input id="localAudioInput" type="file" accept="audio/*" style="display:none" onchange="handleLocalAudioFile(event)" />
+      </div>
+
+      <div id="crateSwapOverlay" class="overlay center-overlay hidden">
+        <h2>PETI SENJATA DITEMUKAN!</h2>
+        <p id="crateSwapDesc">Game dijeda. Mau tukar senjata sekarang?</p>
+        <div class="btn-row">
+          <button type="button" class="start-btn" onclick="confirmSwapWeapon(true)">Tuker Senjata</button>
+          <button type="button" class="secondary-btn" onclick="confirmSwapWeapon(false)">Jangan Tuker</button>
+        </div>
+      </div>
+
+      <div id="gameOverOverlay" class="overlay center-overlay hidden">
+        <h1>GAME OVER</h1>
+        <p id="finalStats">Skor akhir kamu: 0</p>
+        <div class="btn-row">
+          <button id="restartBtn" class="start-btn" type="button" onclick="startGameNow()">Main Lagi</button>
+          <button class="redeem-open-btn" type="button" onclick="openRedeem(false)">Redeem</button>
+          <button class="wheel-open-btn" type="button" onclick="openWheel(false)">Roda (50 ◆)</button>
+          <button class="bag-open-btn" type="button" onclick="openBag(false)">Tas</button>
+          <button class="closet-open-btn" type="button" onclick="openCloset(false)">Lemari</button>
+          <button class="shop-btn" type="button" onclick="openShop(false)">Shop</button>
+          <button class="music-open-btn" type="button" onclick="openMusicMenu(false)">Musik</button>
+          <button class="secondary-btn" type="button" onclick="goToMainMenu()">Ke Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">Kode Redeem Selamanya: NEWGAMES (100 ◆ + Baju Natal Redeem) | Roda 50 ◆: Pet 5%</div>
+
+  <script>
+    const AUTO_SAVE_KEY = "zombie_survivor_autosave_v1";
+    const PASSCODE_VAULT_KEY = "zombie_survivor_passcode_vault_v1";
+    const SPIN_COST_DIAMOND = 50;
+    const POTION_DURATION_SEC = 25;
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const wheelCanvas = document.getElementById("wheelCanvas");
+    const wctx = wheelCanvas.getContext("2d");
+
+    const hpBar = document.getElementById("hpBar");
+    const hpText = document.getElementById("hpText");
+    const genderText = document.getElementById("genderText");
+    const outfitText = document.getElementById("outfitText");
+    const petText = document.getElementById("petText");
+    const buffText = document.getElementById("buffText");
+    const areaText = document.getElementById("areaText");
+    const diffText = document.getElementById("diffText");
+    const weaponText = document.getElementById("weaponText");
+    const coinText = document.getElementById("coinText");
+    const diamondText = document.getElementById("diamondText");
+    const waveText = document.getElementById("waveText");
+    const remainText = document.getElementById("remainText");
+    const scoreText = document.getElementById("scoreText");
+    const menuDiamondCount = document.getElementById("menuDiamondCount");
+
+    const passcodeInput = document.getElementById("passcodeInput");
+    const activePasscodeText = document.getElementById("activePasscodeText");
+
+    const redeemOverlay = document.getElementById("redeemOverlay");
+    const redeemInput = document.getElementById("redeemInput");
+    const redeemStatusText = document.getElementById("redeemStatusText");
+
+    const bossHud = document.getElementById("bossHud");
+    const bossName = document.getElementById("bossName");
+    const bossHpText = document.getElementById("bossHpText");
+    const bossBar = document.getElementById("bossBar");
+    const toastEl = document.getElementById("toast");
+
+    const startOverlay = document.getElementById("startOverlay");
+    const wheelOverlay = document.getElementById("wheelOverlay");
+    const wheelDiamondText = document.getElementById("wheelDiamondText");
+    const wheelResultText = document.getElementById("wheelResultText");
+    const spinWheelBtn = document.getElementById("spinWheelBtn");
+
+    const bagOverlay = document.getElementById("bagOverlay");
+    const bagStatusText = document.getElementById("bagStatusText");
+    const bagPotionGrid = document.getElementById("bagPotionGrid");
+    const bagPetRow = document.getElementById("bagPetRow");
+
+    const closetOverlay = document.getElementById("closetOverlay");
+    const closetCoinText = document.getElementById("closetCoinText");
+    const closetGenderText = document.getElementById("closetGenderText");
+    const closetOutfitText = document.getElementById("closetOutfitText");
+    const closetGenderCowok = document.getElementById("closetGenderCowok");
+    const closetGenderCewek = document.getElementById("closetGenderCewek");
+    const closetOutfitGrid = document.getElementById("closetOutfitGrid");
+    const shopOverlay = document.getElementById("shopOverlay");
+    const musicOverlay = document.getElementById("musicOverlay");
+    const shopListEl = document.getElementById("shopList");
+    const shopDiamondText = document.getElementById("shopDiamondText");
+    const shopStarterWeaponText = document.getElementById("shopStarterWeaponText");
+    const trackListEl = document.getElementById("trackList");
+    const activeTrackLabel = document.getElementById("activeTrackLabel");
+    const crateSwapOverlay = document.getElementById("crateSwapOverlay");
+    const crateSwapDesc = document.getElementById("crateSwapDesc");
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const finalStats = document.getElementById("finalStats");
+
+    const joystickZone = document.getElementById("joystickZone");
+    const joystickKnob = document.getElementById("joystickKnob");
+    const aimFirePad = document.getElementById("aimFirePad");
+    const fireStick = document.getElementById("fireStick");
+
+    const GRID_SIZE = 40;
+    const WORLD_BLOCKS = 150;
+    const WORLD_WIDTH = GRID_SIZE * WORLD_BLOCKS;
+    const WORLD_HEIGHT = GRID_SIZE * WORLD_BLOCKS;
+    const BASE_WEAPON_DAMAGE = 5;
+    const CRATE_DROP_CHANCE = 0.25;
+
+    let audioCtx = null;
+    let musicInterval = null;
+    let musicStep = 0;
+    let musicPlaying = false;
+    let selectedTrackId = "none";
+    let customAudioEl = null;
+    let customTrackName = "";
+
+    const BUILTIN_TRACKS = [
+      { id: "none", title: "Mati (Tanpa Musik)", tempoMs: 0, notes: [] },
+      {
+        id: "night_run",
+        title: "Night Survivor Synth",
+        tempoMs: 220,
+        notes: [110, 130.81, 146.83, 164.81, 196, 164.81, 146.83, 130.81]
+      },
+      {
+        id: "cyber_pulse",
+        title: "Cyber Pulse Beat",
+        tempoMs: 185,
+        notes: [98, 98, 130.81, 146.83, 196, 174.61, 146.83, 130.81]
+      },
+      {
+        id: "dark_woods",
+        title: "Dark Woods Tension",
+        tempoMs: 260,
+        notes: [82.41, 98, 110, 123.47, 110, 98, 87.31, 82.41]
+      }
+    ];
+
+    const GENDER_LABELS = {
+      cowok: "Cowok",
+      cewek: "Cewek"
+    };
+
+    const PETS = {
+      none: { name: "Tidak Ada", bodyColor: "#94a3b8", earColor: "#64748b", accent: "#cbd5e1" },
+      kucing: { name: "Kucing", bodyColor: "#fb923c", earColor: "#ea580c", accent: "#fef3c7" },
+      anjing: { name: "Anjing", bodyColor: "#d97706", earColor: "#78350f", accent: "#fde68a" },
+      serigala: { name: "Serigala", bodyColor: "#64748b", earColor: "#334155", accent: "#e2e8f0" }
+    };
+
+    const POTION_DEFS = {
+      speed2x: { name: "Potion Kecepatan 2×", short: "Speed 2×", desc: "Kecepatan gerak 2× selama 25 detik" },
+      damage2x: { name: "Potion Damage 2×", short: "DMG 2×", desc: "Damage senjata 2× selama 25 detik" },
+      coin2x: { name: "Potion Coin 2×", short: "Coin 2×", desc: "Perolehan Coin 2× selama 25 detik" },
+      diamond2x: { name: "Potion Diamond 2×", short: "Diamond 2×", desc: "Perolehan Diamond 2× selama 25 detik" }
+    };
+
+    const WHEEL_SLOTS = [
+      { label: "Pet Kucing", type: "pet", petKey: "kucing", icon: "cat", color: "#ea580c", weight: 5 / 3, index: 0 },
+      { label: "Pet Anjing", type: "pet", petKey: "anjing", icon: "dog", color: "#b45309", weight: 5 / 3, index: 1 },
+      { label: "Pet Serigala", type: "pet", petKey: "serigala", icon: "wolf", color: "#475569", weight: 5 / 3, index: 2 },
+      { label: "Baju Natal", type: "outfit", outfitKey: "natal", icon: "xmas", color: "#dc2626", weight: 95 / 6, index: 3 },
+      { label: "120 Coin", type: "coin", amount: 120, icon: "coin", color: "#ca8a04", weight: 95 / 6, index: 4 },
+      { label: "Potion Speed 2×", type: "potion", potionKey: "speed2x", icon: "potion", color: "#0284c7", weight: 95 / 6, index: 5 },
+      { label: "Potion DMG 2×", type: "potion", potionKey: "damage2x", icon: "potion", color: "#7c3aed", weight: 95 / 6, index: 6 },
+      { label: "Potion Coin & DM 2×", type: "potion_pair", icon: "potion_pair", color: "#059669", weight: 190 / 6, index: 7 }
+    ];
+
+    function drawWheelLogoIcon(type) {
+      if (type === "cat") {
+        wctx.fillStyle = "#fed7aa";
+        wctx.beginPath();
+        wctx.arc(0, 1, 7.5, 0, Math.PI * 2);
+        wctx.fill();
+        wctx.fillStyle = "#fb923c";
+        wctx.beginPath();
+        wctx.moveTo(-6, -3);
+        wctx.lineTo(-8, -10);
+        wctx.lineTo(-2, -6);
+        wctx.closePath();
+        wctx.fill();
+        wctx.beginPath();
+        wctx.moveTo(6, -3);
+        wctx.lineTo(8, -10);
+        wctx.lineTo(2, -6);
+        wctx.closePath();
+        wctx.fill();
+        wctx.fillStyle = "#0f172a";
+        wctx.beginPath();
+        wctx.arc(-2.5, 0.5, 1.2, 0, Math.PI * 2);
+        wctx.arc(2.5, 0.5, 1.2, 0, Math.PI * 2);
+        wctx.fill();
+      } else if (type === "dog") {
+        wctx.fillStyle = "#fde68a";
+        wctx.beginPath();
+        wctx.arc(0, 1, 7.5, 0, Math.PI * 2);
+        wctx.fill();
+        wctx.fillStyle = "#78350f";
+        wctx.beginPath();
+        wctx.ellipse(-7, 2, 3.2, 6.2, 0.25, 0, Math.PI * 2);
+        wctx.ellipse(7, 2, 3.2, 6.2, -0.25, 0, Math.PI * 2);
+        wctx.fill();
+        wctx.fillStyle = "#0f172a";
+        wctx.beginPath();
+        wctx.arc(-2.4, 0.2, 1.2, 0, Math.PI * 2);
+        wctx.arc(2.4, 0.2, 1.2, 0, Math.PI * 2);
+        wctx.arc(0, 3.3, 1.5, 0, Math.PI * 2);
+        wctx.fill();
+      } else if (type === "wolf") {
+        wctx.fillStyle = "#e2e8f0";
+        wctx.beginPath();
+        wctx.arc(0, 1.5, 7.5, 0, Math.PI * 2);
+        wctx.fill();
+        wctx.fillStyle = "#1e293b";
+        wctx.beginPath();
+        wctx.moveTo(-6, -3);
+        wctx.lineTo(-7.5, -11);
+        wctx.lineTo(-1.5, -6);
+        wctx.closePath();
+        wctx.fill();
+        wctx.beginPath();
+        wctx.moveTo(6, -3);
+        wctx.lineTo(7.5, -11);
+        wctx.lineTo(1.5, -6);
+        wctx.closePath();
+        wctx.fill();
+        wctx.fillStyle = "#ef4444";
+        wctx.beginPath();
+        wctx.arc(-2.6, 0.5, 1.3, 0, Math.PI * 2);
+        wctx.arc(2.6, 0.5, 1.3, 0, Math.PI * 2);
+        wctx.fill();
+      } else if (type === "xmas") {
+        wctx.fillStyle = "#f8fafc";
+        wctx.beginPath();
+        wctx.roundRect(-6, -2, 12, 10, 2);
+        wctx.fill();
+        wctx.fillStyle = "#ef4444";
+        wctx.beginPath();
+        wctx.moveTo(-6, -2);
+        wctx.lineTo(0, -10);
+        wctx.lineTo(6, -2);
+        wctx.closePath();
+        wctx.fill();
+        wctx.fillStyle = "#fde047";
+        wctx.beginPath();
+        wctx.arc(0, -10, 2.3, 0, Math.PI * 2);
+        wctx.fill();
+      } else if (type === "coin") {
+        wctx.fillStyle = "#fde047";
+        wctx.beginPath();
+        wctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+        wctx.fill();
+        wctx.strokeStyle = "#92400e";
+        wctx.lineWidth = 1.6;
+        wctx.stroke();
+      } else {
+        wctx.fillStyle = "#e0f2fe";
+        wctx.beginPath();
+        wctx.arc(0, 2, 6.5, 0, Math.PI * 2);
+        wctx.fill();
+        wctx.fillStyle = "#f8fafc";
+        wctx.fillRect(-2.5, -8, 5, 4.5);
+        wctx.fillStyle = "#fde047";
+        wctx.font = "bold 7px sans-serif";
+        wctx.textAlign = "center";
+        wctx.fillText("2×", 0, 4.5);
+      }
+    }
+
+    function renderWheelCanvas() {
+      const size = wheelCanvas.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size / 2 - 2;
+      const sliceRad = (Math.PI * 2) / WHEEL_SLOTS.length;
+
+      wctx.clearRect(0, 0, size, size);
+
+      for (let i = 0; i < WHEEL_SLOTS.length; i++) {
+        const slot = WHEEL_SLOTS[i];
+        const startA = -Math.PI / 2 + i * sliceRad;
+        const endA = startA + sliceRad;
+        const midA = startA + sliceRad / 2;
+
+        wctx.beginPath();
+        wctx.moveTo(cx, cy);
+        wctx.arc(cx, cy, r, startA, endA);
+        wctx.closePath();
+        wctx.fillStyle = slot.color;
+        wctx.fill();
+        wctx.strokeStyle = "rgba(255,255,255,0.35)";
+        wctx.lineWidth = 1.5;
+        wctx.stroke();
+
+        const iconDist = r * 0.64;
+        const ix = cx + Math.cos(midA) * iconDist;
+        const iy = cy + Math.sin(midA) * iconDist;
+
+        wctx.save();
+        wctx.translate(ix, iy);
+        wctx.rotate(midA + Math.PI / 2);
+        drawWheelLogoIcon(slot.icon);
+        wctx.restore();
+      }
+
+      wctx.fillStyle = "#0f172a";
+      wctx.beginPath();
+      wctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      wctx.fill();
+      wctx.strokeStyle = "#facc15";
+      wctx.lineWidth = 2.5;
+      wctx.stroke();
+    }
+
+    const OUTFITS = {
+      hitam: { name: "Hitam", priceCoin: 0, color: "#1e293b", swatch: "#1e293b" },
+      putih: { name: "Putih", priceCoin: 100, color: "#f8fafc", swatch: "#f8fafc" },
+      biru: { name: "Biru", priceCoin: 100, color: "#2563eb", swatch: "#2563eb" },
+      pink: { name: "Pink", priceCoin: 100, color: "#ec4899", swatch: "#ec4899" },
+      merah: { name: "Merah", priceCoin: 100, color: "#ef4444", swatch: "#ef4444" },
+      ungu: { name: "Ungu", priceCoin: 100, color: "#9333ea", swatch: "#9333ea" },
+      violet: { name: "Violet", priceCoin: 100, color: "#8b5cf6", swatch: "#8b5cf6" },
+      pelangi: { name: "Pelangi", priceCoin: 100, color: "rainbow", swatch: "linear-gradient(90deg,#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7)" },
+      hitam_pekat: { name: "Hitam Pekat", priceCoin: 100, color: "#05070a", swatch: "#05070a" },
+      natal: { name: "Baju Natal", priceCoin: 999999, color: "christmas", swatch: "linear-gradient(135deg,#dc2626 0%,#dc2626 65%,#f8fafc 65%,#f8fafc 100%)", spinOnly: true },
+      natal_redeem: { name: "Baju Natal Redeem", priceCoin: 999999, color: "christmas_redeem", swatch: "linear-gradient(135deg,#15803d 0%,#15803d 60%,#facc15 60%,#facc15 100%)", redeemOnly: true }
+    };
+
+    const OUTFIT_KEYS = Object.keys(OUTFITS);
+
+    const AREA_THEMES = {
+      kota: { label: "Kota", bg: "#1e242d", grid: "rgba(148, 163, 184, 0.06)", road: "#2d3542", roadLine: "rgba(250, 204, 21, 0.35)" },
+      desa: { label: "Desa", bg: "#2b291a", grid: "rgba(234, 179, 8, 0.06)", path: "#5c4a32" },
+      hutan: { label: "Hutan", bg: "#122618", grid: "rgba(74, 222, 128, 0.06)" }
+    };
+
+    const DIFFICULTY_CONFIG = {
+      easy: { label: "Easy", bonusZombieHp: 0, speedMult: 0.85, damageMult: 0.7, fireCooldown: 165 },
+      normal: { label: "Normal", bonusZombieHp: 5, speedMult: 1.0, damageMult: 0.9, fireCooldown: 160 },
+      medium: { label: "Medium", bonusZombieHp: 10, speedMult: 1.15, damageMult: 1.1, fireCooldown: 165 },
+      hard: { label: "Hard", bonusZombieHp: 15, speedMult: 1.35, damageMult: 1.4, fireCooldown: 175 }
+    };
+
+    const WEAPON_CATEGORIES = [
+      { id: "pistol", label: "Pistol (Sidearm)" },
+      { id: "smg", label: "SMG (Tembak Cepat)" },
+      { id: "rifle", label: "Senapan Serbu" },
+      { id: "sniper", label: "Sniper Rifle" },
+      { id: "special", label: "Spesial & Berat" }
+    ];
+
+    const WEAPONS = {
+      pistol: {
+        name: "Pistol",
+        category: "pistol",
+        priceDiamond: 0,
+        dropRatePercent: 14,
+        rangeBlocks: 4,
+        damageMult: 1.0,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 12,
+        cooldownMult: 1.0,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#ffd43b",
+        len: 17,
+        thick: 6
+      },
+      glock17: {
+        name: "Glock 17",
+        category: "pistol",
+        priceDiamond: 10,
+        dropRatePercent: 12,
+        rangeBlocks: 4.5,
+        damageMult: 1.25,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 13.5,
+        cooldownMult: 0.88,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#cbd5e1",
+        len: 18,
+        thick: 6
+      },
+      beretta92fs: {
+        name: "Beretta 92FS",
+        category: "pistol",
+        priceDiamond: 15,
+        dropRatePercent: 11,
+        rangeBlocks: 5,
+        damageMult: 1.4,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 14,
+        cooldownMult: 0.92,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#94a3b8",
+        len: 19,
+        thick: 6.5
+      },
+      pindadG2: {
+        name: "Pindad G2",
+        category: "pistol",
+        priceDiamond: 20,
+        dropRatePercent: 10,
+        rangeBlocks: 5.5,
+        damageMult: 1.65,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 14.5,
+        cooldownMult: 0.95,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#f59e0b",
+        len: 19,
+        thick: 6.5
+      },
+
+      hkMp5: {
+        name: "HK MP5",
+        category: "smg",
+        priceDiamond: 30,
+        dropRatePercent: 9,
+        rangeBlocks: 5.5,
+        damageMult: 1.2,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 15,
+        cooldownMult: 0.55,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#38bdf8",
+        len: 21,
+        thick: 7
+      },
+      uzi: {
+        name: "Uzi",
+        category: "smg",
+        priceDiamond: 35,
+        dropRatePercent: 8.5,
+        rangeBlocks: 4.5,
+        damageMult: 1.05,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 14.5,
+        cooldownMult: 0.42,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#a3e635",
+        len: 19,
+        thick: 7.5
+      },
+      krissVector: {
+        name: "KRISS Vector",
+        category: "smg",
+        priceDiamond: 55,
+        dropRatePercent: 6.5,
+        rangeBlocks: 5.5,
+        damageMult: 1.35,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 16,
+        cooldownMult: 0.36,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#e879f9",
+        len: 22,
+        thick: 8
+      },
+
+      m4a1: {
+        name: "M4A1",
+        category: "rifle",
+        priceDiamond: 65,
+        dropRatePercent: 6,
+        rangeBlocks: 7.5,
+        damageMult: 2.0,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 17.5,
+        cooldownMult: 0.58,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#60a5fa",
+        len: 25,
+        thick: 7.5
+      },
+
+      awm: {
+        name: "AWM",
+        category: "sniper",
+        priceDiamond: 85,
+        dropRatePercent: 4.5,
+        rangeBlocks: 10,
+        damageMult: 3.8,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 22,
+        cooldownMult: 2.1,
+        splashBlocks: 0,
+        oneShotNormal: true,
+        color: "#22c55e",
+        len: 28,
+        thick: 6.5
+      },
+      tac50: {
+        name: "McMillan TAC-50",
+        category: "sniper",
+        priceDiamond: 120,
+        dropRatePercent: 3.5,
+        rangeBlocks: 11,
+        damageMult: 4.5,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 23,
+        cooldownMult: 2.3,
+        splashBlocks: 0,
+        oneShotNormal: true,
+        color: "#22d3ee",
+        len: 30,
+        thick: 7
+      },
+      m82: {
+        name: "M82 (.50 BMG)",
+        category: "sniper",
+        priceDiamond: 160,
+        dropRatePercent: 2.5,
+        rangeBlocks: 12,
+        damageMult: 5.5,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 25,
+        cooldownMult: 2.45,
+        splashBlocks: 0.8,
+        oneShotNormal: true,
+        color: "#f97316",
+        len: 32,
+        thick: 8
+      },
+
+      shotgun: {
+        name: "Shotgun",
+        category: "special",
+        priceDiamond: 50,
+        dropRatePercent: 6.5,
+        rangeBlocks: 4,
+        damageMult: 1.0,
+        pellets: 4,
+        spread: 0.26,
+        bulletSpeed: 10.5,
+        cooldownMult: 1.9,
+        splashBlocks: 0,
+        oneShotNormal: false,
+        color: "#fb923c",
+        len: 22,
+        thick: 8
+      },
+      bazooka: {
+        name: "Bazooka",
+        category: "special",
+        priceDiamond: 500,
+        dropRatePercent: 2.5,
+        rangeBlocks: 7.5,
+        damageMult: 4.2,
+        pellets: 1,
+        spread: 0,
+        bulletSpeed: 9.5,
+        cooldownMult: 3.0,
+        splashBlocks: 2,
+        oneShotNormal: true,
+        color: "#f43f5e",
+        len: 27,
+        thick: 9.5
+      }
+    };
+
+    const WEAPON_KEYS = Object.keys(WEAPONS);
+
+    let selectedGender = "cowok";
+    let selectedOutfit = "hitam";
+    let ownedOutfits = new Set(["hitam"]);
+    let ownedPets = new Set([]);
+    let equippedPet = "none";
+    let potionBag = {
+      speed2x: 0,
+      damage2x: 0,
+      coin2x: 0,
+      diamond2x: 0
+    };
+    let activeBuffSec = {
+      speed2x: 0,
+      damage2x: 0,
+      coin2x: 0,
+      diamond2x: 0
+    };
+    let wheelAngleDeg = 0;
+    let isSpinningWheel = false;
+
+    let selectedArea = "kota";
+    let selectedDiff = "easy";
+    let starterWeaponKey = "pistol";
+    let ownedWeapons = new Set(["pistol"]);
+    let currentWeaponKey = "pistol";
+    let activePasscode = "";
+
+    let coins = 0;
+    let diamonds = 0;
+
+    const petFollower = {
+      x: WORLD_WIDTH / 2 - 36,
+      y: WORLD_HEIGHT / 2 + 28,
+      walkPhase: 0
+    };
+
+    function claimRedeemCode() {
+      ensureAudioContext();
+      const rawCode = (redeemInput.value || "").trim().toUpperCase();
+      if (!rawCode) {
+        redeemStatusText.style.color = "#fda4af";
+        redeemStatusText.textContent = "Masukkan kode redeem terlebih dahulu!";
+        return;
+      }
+
+      // Kode NEWGAMES berlaku selamanya (bisa diklaim kapan saja)
+      if (rawCode === "NEWGAMES") {
+        diamonds += 100;
+        ownedOutfits.add("natal_redeem");
+        selectedOutfit = "natal_redeem";
+        saveGameProgress();
+        updateHUD();
+        renderCloset();
+        renderWheelUI();
+        drawScene();
+        redeemStatusText.style.color = "#86efac";
+        redeemStatusText.textContent = "Berhasil! Dapat +100 Diamond & Baju Natal Redeem (berlaku selamanya)!";
+        showToast("Redeem NEWGAMES sukses: +100 ◆ & Baju Natal Redeem!");
+        return;
+      }
+
+      redeemStatusText.style.color = "#fda4af";
+      redeemStatusText.textContent = `Kode "${rawCode}" tidak ditemukan. Coba: NEWGAMES`;
+    }
+
+    function buildSavePayload() {
+      return {
+        coins,
+        diamonds,
+        starterWeaponKey,
+        ownedWeapons: Array.from(ownedWeapons),
+        selectedGender,
+        selectedOutfit,
+        ownedOutfits: Array.from(ownedOutfits),
+        ownedPets: Array.from(ownedPets),
+        equippedPet,
+        potionBag: { ...potionBag },
+        selectedArea,
+        selectedDiff,
+        activePasscode
+      };
+    }
+
+    function applySavePayload(data) {
+      if (!data || typeof data !== "object") return;
+      coins = Math.max(0, Number(data.coins) || 0);
+      diamonds = Math.max(0, Number(data.diamonds) || 0);
+
+      const validOwned = Array.isArray(data.ownedWeapons)
+        ? data.ownedWeapons.filter((k) => Boolean(WEAPONS[k]))
+        : ["pistol"];
+      ownedWeapons = new Set(["pistol", ...validOwned]);
+
+      if (WEAPONS[data.starterWeaponKey] && ownedWeapons.has(data.starterWeaponKey)) {
+        starterWeaponKey = data.starterWeaponKey;
+      } else {
+        starterWeaponKey = "pistol";
+      }
+
+      const validOutfits = Array.isArray(data.ownedOutfits)
+        ? data.ownedOutfits.filter((k) => Boolean(OUTFITS[k]))
+        : ["hitam"];
+      ownedOutfits = new Set(["hitam", ...validOutfits]);
+
+      if (OUTFITS[data.selectedOutfit] && ownedOutfits.has(data.selectedOutfit)) {
+        selectedOutfit = data.selectedOutfit;
+      } else {
+        selectedOutfit = "hitam";
+      }
+
+      const validPets = Array.isArray(data.ownedPets)
+        ? data.ownedPets.filter((k) => Boolean(PETS[k]) && k !== "none")
+        : [];
+      ownedPets = new Set(validPets);
+
+      if (PETS[data.equippedPet] && (data.equippedPet === "none" || ownedPets.has(data.equippedPet))) {
+        equippedPet = data.equippedPet;
+      } else {
+        equippedPet = "none";
+      }
+
+      if (data.potionBag && typeof data.potionBag === "object") {
+        potionBag = {
+          speed2x: Math.max(0, Number(data.potionBag.speed2x) || 0),
+          damage2x: Math.max(0, Number(data.potionBag.damage2x) || 0),
+          coin2x: Math.max(0, Number(data.potionBag.coin2x) || 0),
+          diamond2x: Math.max(0, Number(data.potionBag.diamond2x) || 0)
+        };
+      }
+
+      if (GENDER_LABELS[data.selectedGender]) {
+        selectedGender = data.selectedGender;
+      }
+      if (AREA_THEMES[data.selectedArea]) {
+        selectedArea = data.selectedArea;
+      }
+      if (DIFFICULTY_CONFIG[data.selectedDiff]) {
+        selectedDiff = data.selectedDiff;
+      }
+      if (typeof data.activePasscode === "string" && data.activePasscode.trim()) {
+        activePasscode = data.activePasscode.trim();
+        passcodeInput.value = activePasscode;
+      }
+      updatePasscodeLabel();
+    }
+
+    function updatePasscodeLabel() {
+      activePasscodeText.textContent = activePasscode ? activePasscode : "Belum ada";
+    }
+
+    function getPasscodeVault() {
+      try {
+        const raw = localStorage.getItem(PASSCODE_VAULT_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveGameProgress() {
+      try {
+        const payload = buildSavePayload();
+        localStorage.setItem(AUTO_SAVE_KEY, JSON.stringify(payload));
+        if (activePasscode) {
+          const vault = getPasscodeVault();
+          vault[activePasscode] = payload;
+          localStorage.setItem(PASSCODE_VAULT_KEY, JSON.stringify(vault));
+        }
+      } catch (e) {}
+    }
+
+    function saveWithPasscode() {
+      const code = passcodeInput.value.trim();
+      if (!code) {
+        showToast("Ketik sandi save terlebih dahulu!");
+        return;
+      }
+      activePasscode = code;
+      updatePasscodeLabel();
+      saveGameProgress();
+      showToast(`Progres disimpan dengan sandi "${code}"!`);
+    }
+
+    function loadWithPasscode() {
+      const code = passcodeInput.value.trim();
+      if (!code) {
+        showToast("Ketik sandi save yang ingin dimuat!");
+        return;
+      }
+      const vault = getPasscodeVault();
+      if (!vault[code]) {
+        showToast(`Sandi "${code}" belum memiliki save!`);
+        return;
+      }
+      applySavePayload(vault[code]);
+      activePasscode = code;
+      updatePasscodeLabel();
+      saveGameProgress();
+      syncSelectionButtons();
+      if (isPlaying) applyWeaponToPlayer(starterWeaponKey);
+      updateHUD();
+      renderShop();
+      renderCloset();
+      renderBag();
+      renderWheelUI();
+      drawScene();
+      showToast(`Save dengan sandi "${code}" dimuat!`);
+    }
+
+    function loadGameProgress() {
+      try {
+        const raw = localStorage.getItem(AUTO_SAVE_KEY);
+        if (!raw) return;
+        applySavePayload(JSON.parse(raw));
+      } catch (e) {}
+    }
+
+    function syncSelectionButtons() {
+      document.querySelectorAll("#genderOptions .opt-btn").forEach((b) => {
+        const label = b.textContent.trim().toLowerCase();
+        b.classList.toggle("selected", label === selectedGender);
+      });
+      document.querySelectorAll("#areaOptions .opt-btn").forEach((b) => {
+        const label = b.textContent.trim().toLowerCase();
+        b.classList.toggle("selected", label === selectedArea);
+      });
+      document.querySelectorAll("#diffOptions .opt-btn").forEach((b) => {
+        const label = b.textContent.trim().toLowerCase();
+        b.classList.toggle("selected", label === selectedDiff);
+      });
+    }
+
+    function ensureAudioContext() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playSynthStep() {
+      if (!musicPlaying || selectedTrackId === "none" || selectedTrackId === "custom") return;
+      const track = BUILTIN_TRACKS.find((t) => t.id === selectedTrackId);
+      if (!track || !track.notes.length) return;
+
+      const ctxAudio = ensureAudioContext();
+      if (!ctxAudio) return;
+
+      const freq = track.notes[musicStep % track.notes.length];
+      musicStep += 1;
+
+      const now = ctxAudio.currentTime;
+      const osc = ctxAudio.createOscillator();
+      const gain = ctxAudio.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, now);
+
+      const filter = ctxAudio.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(650, now);
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (track.tempoMs / 1000) * 0.85);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctxAudio.destination);
+      osc.start(now);
+      osc.stop(now + (track.tempoMs / 1000) * 0.9);
+    }
+
+    function stopMusic() {
+      musicPlaying = false;
+      if (musicInterval) {
+        clearInterval(musicInterval);
+        musicInterval = null;
+      }
+      if (customAudioEl) {
+        customAudioEl.pause();
+      }
+      renderMusicList();
+    }
+
+    function startTrack(trackId) {
+      ensureAudioContext();
+      stopMusic();
+      selectedTrackId = trackId;
+      musicStep = 0;
+
+      if (trackId === "none") {
+        activeTrackLabel.textContent = "Mati (Tanpa Musik)";
+        renderMusicList();
+        return;
+      }
+
+      if (trackId === "custom" && customAudioEl) {
+        activeTrackLabel.textContent = `File: ${customTrackName}`;
+        customAudioEl.play().then(() => {
+          musicPlaying = true;
+          renderMusicList();
+        }).catch(() => {
+          showToast("Tekan Play lagi untuk memutar file audio");
+        });
+        return;
+      }
+
+      const track = BUILTIN_TRACKS.find((t) => t.id === trackId);
+      if (!track) return;
+
+      activeTrackLabel.textContent = track.title;
+      musicPlaying = true;
+      playSynthStep();
+      musicInterval = setInterval(playSynthStep, track.tempoMs);
+      renderMusicList();
+    }
+
+    function togglePlayPauseMusic() {
+      ensureAudioContext();
+      if (selectedTrackId === "custom" && customAudioEl) {
+        if (customAudioEl.paused) {
+          customAudioEl.play().then(() => {
+            musicPlaying = true;
+            renderMusicList();
+          }).catch(() => {});
+        } else {
+          customAudioEl.pause();
+          musicPlaying = false;
+          renderMusicList();
+        }
+        return;
+      }
+
+      if (selectedTrackId === "none") {
+        startTrack("night_run");
+        return;
+      }
+
+      if (musicPlaying) {
+        stopMusic();
+      } else {
+        startTrack(selectedTrackId);
+      }
+    }
+
+    function handleLocalAudioFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      stopMusic();
+      if (customAudioEl && customAudioEl.src) {
+        URL.revokeObjectURL(customAudioEl.src);
+      }
+      customAudioEl = new Audio(URL.createObjectURL(file));
+      customAudioEl.loop = true;
+      customAudioEl.volume = 0.7;
+      customTrackName = file.name;
+      selectedTrackId = "custom";
+      activeTrackLabel.textContent = `File: ${customTrackName}`;
+      customAudioEl.play().then(() => {
+        musicPlaying = true;
+        renderMusicList();
+      }).catch(() => {
+        renderMusicList();
+      });
+    }
+
+    function renderMusicList() {
+      trackListEl.innerHTML = "";
+      for (const tr of BUILTIN_TRACKS) {
+        const div = document.createElement("div");
+        const isSel = selectedTrackId === tr.id;
+        div.className = `track-item ${isSel ? "active" : ""}`;
+        div.innerHTML = `<span>${tr.title}</span><span>${isSel && musicPlaying ? "▶" : isSel ? "Dipilih" : "Pilih"}</span>`;
+        div.onclick = () => startTrack(tr.id);
+        trackListEl.appendChild(div);
+      }
+
+      if (customAudioEl) {
+        const div = document.createElement("div");
+        const isSel = selectedTrackId === "custom";
+        div.className = `track-item ${isSel ? "active" : ""}`;
+        div.innerHTML = `<span>♪ ${customTrackName}</span><span>${isSel && musicPlaying ? "▶" : isSel ? "Dipilih" : "Pilih"}</span>`;
+        div.onclick = () => startTrack("custom");
+        trackListEl.appendChild(div);
+      }
+    }
+
+    function playGunshotSound(weaponKey) {
+      const ctxAudio = ensureAudioContext();
+      if (!ctxAudio) return;
+
+      const wpn = WEAPONS[weaponKey];
+      const cat = wpn ? wpn.category : "pistol";
+      const now = ctxAudio.currentTime;
+      const duration = weaponKey === "bazooka" ? 0.28 : cat === "sniper" ? 0.18 : cat === "smg" ? 0.065 : 0.095;
+      const bufferSize = Math.max(1, Math.floor(ctxAudio.sampleRate * duration));
+      const noiseBuffer = ctxAudio.createBuffer(1, bufferSize, ctxAudio.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+      }
+
+      const noise = ctxAudio.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const filter = ctxAudio.createBiquadFilter();
+      filter.type = "lowpass";
+      if (weaponKey === "bazooka") filter.frequency.setValueAtTime(340, now);
+      else if (cat === "sniper") filter.frequency.setValueAtTime(1250, now);
+      else if (weaponKey === "shotgun") filter.frequency.setValueAtTime(750, now);
+      else if (cat === "smg") filter.frequency.setValueAtTime(1850, now);
+      else if (cat === "rifle") filter.frequency.setValueAtTime(1350, now);
+      else filter.frequency.setValueAtTime(1600, now);
+
+      const gain = ctxAudio.createGain();
+      const volume = weaponKey === "bazooka" ? 0.24 : cat === "sniper" ? 0.22 : cat === "smg" ? 0.1 : 0.15;
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctxAudio.destination);
+      noise.start(now);
+      noise.stop(now + duration);
+
+      const osc = ctxAudio.createOscillator();
+      const oscGain = ctxAudio.createGain();
+      osc.type = weaponKey === "bazooka" ? "sawtooth" : "triangle";
+      const startFreq = weaponKey === "bazooka" ? 130 : weaponKey === "m82" ? 210 : cat === "sniper" ? 290 : 240;
+      const endFreq = weaponKey === "bazooka" ? 38 : 65;
+
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+
+      oscGain.gain.setValueAtTime(volume * 0.7, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(oscGain);
+      oscGain.connect(ctxAudio.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    let isPlaying = false;
+    let isPaused = false;
+    let resumeAfterOverlay = false;
+    let pendingSwapWeaponKey = null;
+    let lastTime = 0;
+    let toastTimer = null;
+
+    let score = 0;
+    let wave = 1;
+    let zombiesRemainingToSpawn = 0;
+    let waitingNextWave = false;
+    let nextWaveReadyAt = 0;
+
+    let lastShotTime = 0;
+    let lastSpawnTime = 0;
+    let firing = false;
+
+    let movePointerId = null;
+    let joyMove = { x: 0, y: 0 };
+
+    let aimPointerId = null;
+    let manualAimAngle = 0;
+    let hasManualAim = false;
+    let lockedZombie = null;
+
+    const keys = {};
+
+    const camera = {
+      x: WORLD_WIDTH / 2 - canvas.width / 2,
+      y: WORLD_HEIGHT / 2 - canvas.height / 2
+    };
+
+    const player = {
+      x: WORLD_WIDTH / 2,
+      y: WORLD_HEIGHT / 2,
+      radius: 18,
+      speed: 4.5,
+      hp: 100,
+      maxHp: 100,
+      angle: 0,
+      walkPhase: 0,
+      fireCooldown: 165,
+      damage: BASE_WEAPON_DAMAGE
+    };
+
+    let bullets = [];
+    let zombies = [];
+    let crates = [];
+    let particles = [];
+    let explosions = [];
+
+    const cityParks = (() => {
+      const list = [];
+      for (let px = 300; px <= WORLD_WIDTH - 400; px += 1200) {
+        for (let py = 300; py <= WORLD_HEIGHT - 400; py += 1200) {
+          list.push({ x: px, y: py, w: 260, h: 220 });
+        }
+      }
+      return list;
+    })();
+
+    const cityBuildings = (() => {
+      const list = [];
+      const wallPalette = ["#334155", "#3f4e63", "#2b394a"];
+      const roofPalette = ["#64748b", "#475569", "#52637a"];
+      for (let bx = 220; bx <= WORLD_WIDTH - 260; bx += 420) {
+        for (let by = 220; by <= WORLD_HEIGHT - 260; by += 420) {
+          const hitPark = cityParks.some(
+            (p) => bx < p.x + p.w + 30 && bx + 180 > p.x - 30 && by < p.y + p.h + 30 && by + 140 > p.y - 30
+          );
+          if (hitPark) continue;
+          const idx = Math.abs(Math.floor(bx + by)) / 40;
+          list.push({
+            x: bx,
+            y: by,
+            w: 150 + ((Math.abs(bx) % 3) * 25),
+            h: 120 + ((Math.abs(by) % 3) * 20),
+            height3d: 34 + (idx % 3) * 12,
+            wall: wallPalette[idx % wallPalette.length],
+            roof: roofPalette[idx % roofPalette.length]
+          });
+        }
+      }
+      return list;
+    })();
+
+    const villageHouses = (() => {
+      const list = [];
+      const roofs = ["#dc2626", "#ea580c", "#b91c1c", "#d97706"];
+      for (let hx = 240; hx <= WORLD_WIDTH - 260; hx += 480) {
+        for (let hy = 240; hy <= WORLD_HEIGHT - 260; hy += 480) {
+          if (Math.hypot(hx - WORLD_WIDTH / 2, hy - WORLD_HEIGHT / 2) < 150) continue;
+          const idx = Math.abs(Math.floor(hx + hy)) / 40;
+          list.push({
+            x: hx,
+            y: hy,
+            w: 88,
+            h: 72,
+            height3d: 24,
+            wall: "#b45309",
+            roof: roofs[idx % roofs.length]
+          });
+        }
+      }
+      return list;
+    })();
+
+    const villageTrees = (() => {
+      const list = [];
+      for (let tx = 140; tx <= WORLD_WIDTH - 140; tx += 360) {
+        for (let ty = 140; ty <= WORLD_HEIGHT - 140; ty += 360) {
+          const hitHouse = villageHouses.some(
+            (h) => tx > h.x - 45 && tx < h.x + h.w + 45 && ty > h.y - 45 && ty < h.y + h.h + 45
+          );
+          if (hitHouse) continue;
+          list.push({ x: tx + Math.sin(tx * 0.1) * 25, y: ty + Math.cos(ty * 0.1) * 25, r: 20, height3d: 20 });
+        }
+      }
+      return list;
+    })();
+
+    const forestTrees = (() => {
+      const list = [];
+      for (let tx = 110; tx <= WORLD_WIDTH - 110; tx += 155) {
+        for (let ty = 110; ty <= WORLD_HEIGHT - 110; ty += 155) {
+          if (Math.hypot(tx - WORLD_WIDTH / 2, ty - WORLD_HEIGHT / 2) < 140) continue;
+          const r = 22 + (Math.abs(Math.floor(tx + ty)) % 14);
+          list.push({
+            x: tx + Math.sin(tx * 0.17 + ty * 0.07) * 38,
+            y: ty + Math.cos(ty * 0.19 + tx * 0.09) * 38,
+            r,
+            height3d: 18 + (r % 12)
+          });
+        }
+      }
+      return list;
+    })();
+
+    function getActiveObstacles() {
+      if (selectedArea === "kota") {
+        return cityBuildings.map((b) => ({ type: "rect", x: b.x, y: b.y, w: b.w, h: b.h }));
+      }
+      if (selectedArea === "desa") {
+        const rects = villageHouses.map((h) => ({ type: "rect", x: h.x, y: h.y, w: h.w, h: h.h }));
+        const circles = villageTrees.map((t) => ({ type: "circle", x: t.x, y: t.y, r: t.r * 0.72 }));
+        return [...rects, ...circles];
+      }
+      return forestTrees.map((t) => ({ type: "circle", x: t.x, y: t.y, r: t.r * 0.75 }));
+    }
+
+    function resolveCircleObstacles(entity) {
+      const obstacles = getActiveObstacles();
+      for (const obs of obstacles) {
+        if (obs.type === "rect") {
+          const closestX = Math.max(obs.x, Math.min(entity.x, obs.x + obs.w));
+          const closestY = Math.max(obs.y, Math.min(entity.y, obs.y + obs.h));
+          const dx = entity.x - closestX;
+          const dy = entity.y - closestY;
+          const distSq = dx * dx + dy * dy;
+
+          if (distSq < entity.radius * entity.radius) {
+            const dist = Math.sqrt(distSq);
+            if (dist > 0.0001) {
+              const overlap = entity.radius - dist;
+              entity.x += (dx / dist) * overlap;
+              entity.y += (dy / dist) * overlap;
+            } else {
+              const leftPen = Math.abs(entity.x - obs.x);
+              const rightPen = Math.abs(obs.x + obs.w - entity.x);
+              const topPen = Math.abs(entity.y - obs.y);
+              const botPen = Math.abs(obs.y + obs.h - entity.y);
+              const minPen = Math.min(leftPen, rightPen, topPen, botPen);
+              if (minPen === leftPen) entity.x = obs.x - entity.radius;
+              else if (minPen === rightPen) entity.x = obs.x + obs.w + entity.radius;
+              else if (minPen === topPen) entity.y = obs.y - entity.radius;
+              else entity.y = obs.y + obs.h + entity.radius;
+            }
+          }
+        } else if (obs.type === "circle") {
+          const dx = entity.x - obs.x;
+          const dy = entity.y - obs.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = entity.radius + obs.r;
+          if (dist < minDist) {
+            const nx = dist > 0.0001 ? dx / dist : 1;
+            const ny = dist > 0.0001 ? dy / dist : 0;
+            entity.x = obs.x + nx * minDist;
+            entity.y = obs.y + ny * minDist;
+          }
+        }
+      }
+      entity.x = Math.max(entity.radius, Math.min(WORLD_WIDTH - entity.radius, entity.x));
+      entity.y = Math.max(entity.radius, Math.min(WORLD_HEIGHT - entity.radius, entity.y));
+    }
+
+    function bulletHitsObstacle(b) {
+      const obstacles = getActiveObstacles();
+      for (const obs of obstacles) {
+        if (obs.type === "rect") {
+          const closestX = Math.max(obs.x, Math.min(b.x, obs.x + obs.w));
+          const closestY = Math.max(obs.y, Math.min(b.y, obs.y + obs.h));
+          if (Math.hypot(b.x - closestX, b.y - closestY) <= b.radius) {
+            return true;
+          }
+        } else if (obs.type === "circle") {
+          if (Math.hypot(b.x - obs.x, b.y - obs.y) <= b.radius + obs.r) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function getActiveBuffSummary() {
+      const list = [];
+      if (activeBuffSec.speed2x > 0) list.push(`Spd 2× (${Math.ceil(activeBuffSec.speed2x)}s)`);
+      if (activeBuffSec.damage2x > 0) list.push(`DMG 2× (${Math.ceil(activeBuffSec.damage2x)}s)`);
+      if (activeBuffSec.coin2x > 0) list.push(`Coin 2× (${Math.ceil(activeBuffSec.coin2x)}s)`);
+      if (activeBuffSec.diamond2x > 0) list.push(`DM 2× (${Math.ceil(activeBuffSec.diamond2x)}s)`);
+      return list.length ? list.join(" | ") : "Normal";
+    }
+
+    function updateBuffTimers(dtSec) {
+      let changed = false;
+      for (const k of Object.keys(activeBuffSec)) {
+        if (activeBuffSec[k] > 0) {
+          activeBuffSec[k] = Math.max(0, activeBuffSec[k] - dtSec);
+          changed = true;
+        }
+      }
+      if (changed) {
+        buffText.textContent = getActiveBuffSummary();
+        if (!bagOverlay.classList.contains("hidden")) {
+          renderBag();
+        }
+      }
+    }
+
+    function usePotionFromBag(potionKey) {
+      if (!POTION_DEFS[potionKey] || (potionBag[potionKey] || 0) <= 0) return;
+      potionBag[potionKey] -= 1;
+      activeBuffSec[potionKey] = (activeBuffSec[potionKey] || 0) + POTION_DURATION_SEC;
+      saveGameProgress();
+      renderBag();
+      updateHUD();
+      showToast(`${POTION_DEFS[potionKey].name} aktif (+${POTION_DURATION_SEC}s)!`);
+    }
+
+    function togglePetFromBag(petKey) {
+      if (!PETS[petKey] || petKey === "none" || !ownedPets.has(petKey)) return;
+      if (equippedPet === petKey) {
+        equippedPet = "none";
+        showToast(`Pet ${PETS[petKey].name} dilepas`);
+      } else {
+        equippedPet = petKey;
+        petFollower.x = player.x - 28;
+        petFollower.y = player.y + 24;
+        showToast(`Memakai pet ${PETS[petKey].name}!`);
+      }
+      saveGameProgress();
+      renderBag();
+      updateHUD();
+      drawScene();
+    }
+
+    function renderBag() {
+      bagPotionGrid.innerHTML = "";
+      for (const key of Object.keys(POTION_DEFS)) {
+        const pDef = POTION_DEFS[key];
+        const count = potionBag[key] || 0;
+        const secLeft = Math.ceil(activeBuffSec[key] || 0);
+
+        const card = document.createElement("div");
+        card.className = "shop-card";
+        card.innerHTML = `
+          <div class="shop-card-top">
+            <span>${pDef.name}</span>
+            <span>x${count}</span>
+          </div>
+          <div class="shop-card-meta">${pDef.desc}${secLeft > 0 ? ` | Aktif: ${secLeft}s` : ""}</div>
+        `;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "shop-action-btn";
+        btn.textContent = count > 0 ? "Pakai Potion" : "Kosong";
+        btn.disabled = count <= 0;
+        btn.onclick = () => usePotionFromBag(key);
+
+        card.appendChild(btn);
+        bagPotionGrid.appendChild(card);
+      }
+
+      bagPetRow.innerHTML = "";
+      const petKeys = ["kucing", "anjing", "serigala"];
+      for (const pk of petKeys) {
+        const pDef = PETS[pk];
+        const owned = ownedPets.has(pk);
+        const isEq = equippedPet === pk;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `opt-btn ${isEq ? "selected" : ""}`;
+        if (!owned) {
+          btn.textContent = `${pDef.name} (Roda)`;
+          btn.disabled = true;
+        } else {
+          btn.textContent = isEq ? `${pDef.name} (Aktif)` : `Pakai ${pDef.name}`;
+          btn.onclick = () => togglePetFromBag(pk);
+        }
+        bagPetRow.appendChild(btn);
+      }
+
+      const offBtn = document.createElement("button");
+      offBtn.type = "button";
+      offBtn.className = `opt-btn ${equippedPet === "none" ? "selected" : ""}`;
+      offBtn.textContent = "Tanpa Pet";
+      offBtn.onclick = () => {
+        equippedPet = "none";
+        saveGameProgress();
+        renderBag();
+        updateHUD();
+        drawScene();
+      };
+      bagPetRow.appendChild(offBtn);
+
+      bagStatusText.textContent = `Buff aktif: ${getActiveBuffSummary()} | Pet aktif: ${PETS[equippedPet].name}`;
+    }
+
+    function renderWheelUI() {
+      wheelDiamondText.textContent = `${diamonds} ◆`;
+      spinWheelBtn.disabled = isSpinningWheel || diamonds < SPIN_COST_DIAMOND;
+      renderWheelCanvas();
+    }
+
+    function rollWheelSlotByWeight() {
+      const totalWeight = WHEEL_SLOTS.reduce((acc, item) => acc + item.weight, 0);
+      let roll = Math.random() * totalWeight;
+      for (const item of WHEEL_SLOTS) {
+        roll -= item.weight;
+        if (roll <= 0) return item;
+      }
+      return WHEEL_SLOTS[WHEEL_SLOTS.length - 1];
+    }
+
+    function applyWheelReward(slot) {
+      if (slot.type === "pet") {
+        ownedPets.add(slot.petKey);
+        equippedPet = slot.petKey;
+        petFollower.x = player.x - 28;
+        petFollower.y = player.y + 24;
+        wheelResultText.textContent = `Selamat! Dapat Pet ${PETS[slot.petKey].name} (5% Pet)!`;
+        showToast(`Dapat Pet ${PETS[slot.petKey].name}!`);
+      } else if (slot.type === "outfit") {
+        ownedOutfits.add(slot.outfitKey);
+        selectedOutfit = slot.outfitKey;
+        wheelResultText.textContent = `Selamat! Dapat ${OUTFITS[slot.outfitKey].name} (otomatis dipakai)!`;
+        showToast(`Dapat ${OUTFITS[slot.outfitKey].name}!`);
+      } else if (slot.type === "coin") {
+        const gain = activeBuffSec.coin2x > 0 ? slot.amount * 2 : slot.amount;
+        coins += gain;
+        wheelResultText.textContent = `Selamat! Dapat +${gain} Coin!`;
+        showToast(`+${gain} Coin dari Roda!`);
+      } else if (slot.type === "potion") {
+        potionBag[slot.potionKey] = (potionBag[slot.potionKey] || 0) + 1;
+        wheelResultText.textContent = `Dapat ${POTION_DEFS[slot.potionKey].name} (masuk ke Tas)!`;
+        showToast(`${POTION_DEFS[slot.potionKey].name} masuk Tas!`);
+      } else if (slot.type === "potion_pair") {
+        potionBag.coin2x = (potionBag.coin2x || 0) + 1;
+        potionBag.diamond2x = (potionBag.diamond2x || 0) + 1;
+        wheelResultText.textContent = "Dapat Potion Coin 2× & Potion Diamond 2× (masuk Tas)!";
+        showToast("Potion Coin 2× & Diamond 2× masuk Tas!");
+      }
+      saveGameProgress();
+      renderWheelUI();
+      renderBag();
+      renderCloset();
+      updateHUD();
+      drawScene();
+    }
+
+    function spinWheelOnce() {
+      if (isSpinningWheel) return;
+      ensureAudioContext();
+      if (diamonds < SPIN_COST_DIAMOND) {
+        showToast(`Butuh ${SPIN_COST_DIAMOND} Diamond untuk memutar Roda!`);
+        return;
+      }
+
+      diamonds -= SPIN_COST_DIAMOND;
+      saveGameProgress();
+      updateHUD();
+
+      isSpinningWheel = true;
+      renderWheelUI();
+
+      const chosenSlot = rollWheelSlotByWeight();
+      const sectorCenterDeg = (chosenSlot.index + 0.5) * 45;
+      const desiredMod = (360 - sectorCenterDeg + 360) % 360;
+      const currentMod = ((wheelAngleDeg % 360) + 360) % 360;
+      let delta = desiredMod - currentMod;
+      if (delta < 0) delta += 360;
+
+      wheelAngleDeg += 360 * 5 + delta;
+      wheelCanvas.style.transform = `rotate(${wheelAngleDeg}deg)`;
+      wheelResultText.textContent = "Memutar roda...";
+
+      setTimeout(() => {
+        isSpinningWheel = false;
+        applyWheelReward(chosenSlot);
+      }, 2450);
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 1800);
+    }
+
+    function getZombieHpForWave(w, diffKey) {
+      const baseHp = 10 + (w - 1) * 5;
+      const bonus = DIFFICULTY_CONFIG[diffKey].bonusZombieHp;
+      return baseHp + bonus;
+    }
+
+    function getBossHpForWave(w) {
+      const bossIndex = Math.max(1, Math.floor(w / 10));
+      return 50 * Math.pow(2, bossIndex - 1);
+    }
+
+    function getZombiesCountForWave(w) {
+      return 10 + Math.floor((w - 1) / 5) * 5;
+    }
+
+    function startWave(wNum) {
+      wave = wNum;
+      zombiesRemainingToSpawn = getZombiesCountForWave(wave);
+      waitingNextWave = false;
+      showToast(`WAVE ${wave} DIMULAI! (${zombiesRemainingToSpawn} Zombie)`);
+
+      if (wave >= 10 && wave % 10 === 0) {
+        const cfg = DIFFICULTY_CONFIG[selectedDiff];
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 360;
+        const x = Math.max(35, Math.min(WORLD_WIDTH - 35, player.x + Math.cos(ang) * dist));
+        const y = Math.max(35, Math.min(WORLD_HEIGHT - 35, player.y + Math.sin(ang) * dist));
+        const maxHp = getBossHpForWave(wave);
+
+        zombies.push({
+          x,
+          y,
+          radius: 28,
+          speed: (1.05 + Math.min(1.0, wave * 0.03)) * cfg.speedMult,
+          hp: maxHp,
+          maxHp,
+          damage: Math.round(20 * cfg.damageMult),
+          skinColor: "#7ea86e",
+          shirtColor: "#9f1239",
+          pantsColor: "#1e1b4b",
+          isBoss: true,
+          waveNum: wave,
+          walkPhase: Math.random() * Math.PI * 2,
+          lastHitTime: 0
+        });
+      }
+      updateHUD();
+    }
+
+    function rollDiamondAmount() {
+      const r = Math.random();
+      let base = 1;
+      if (r < 0.50) base = 1;
+      else if (r < 0.75) base = 10;
+      else if (r < 0.90) base = 50;
+      else base = 100;
+      return activeBuffSec.diamond2x > 0 ? base * 2 : base;
+    }
+
+    function rollWeaponByDropRate() {
+      const totalWeight = WEAPON_KEYS.reduce((sum, key) => sum + (WEAPONS[key].dropRatePercent || 1), 0);
+      let roll = Math.random() * totalWeight;
+      for (const key of WEAPON_KEYS) {
+        roll -= (WEAPONS[key].dropRatePercent || 1);
+        if (roll <= 0) return key;
+      }
+      return "pistol";
+    }
+
+    function rollCrateReward() {
+      const r = Math.random();
+      if (r < 0.50) {
+        const baseCoin = 15 + wave * 5;
+        return { rewardType: "coin", amount: activeBuffSec.coin2x > 0 ? baseCoin * 2 : baseCoin };
+      }
+      if (r < 0.75) {
+        const wKey = rollWeaponByDropRate();
+        return { rewardType: "weapon", weaponKey: wKey };
+      }
+      return { rewardType: "diamond", amount: rollDiamondAmount() };
+    }
+
+    function maybeDropCrate(x, y) {
+      if (Math.random() <= CRATE_DROP_CHANCE) {
+        const reward = rollCrateReward();
+        crates.push({
+          x,
+          y,
+          size: 24,
+          ...reward
+        });
+      }
+    }
+
+    function createParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.2 + Math.random() * 3.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 2.5 + Math.random() * 3,
+          color,
+          life: 24 + Math.random() * 12
+        });
+      }
+    }
+
+    function applyWeaponToPlayer(weaponKey) {
+      currentWeaponKey = weaponKey;
+      const cfg = DIFFICULTY_CONFIG[selectedDiff];
+      const wpn = WEAPONS[weaponKey];
+      player.fireCooldown = Math.max(55, Math.round(cfg.fireCooldown * wpn.cooldownMult));
+      updateHUD();
+    }
+
+    function renderCloset() {
+      closetCoinText.textContent = `${coins} Coin`;
+      closetGenderText.textContent = GENDER_LABELS[selectedGender];
+      closetOutfitText.textContent = OUTFITS[selectedOutfit].name;
+
+      closetGenderCowok.classList.toggle("selected", selectedGender === "cowok");
+      closetGenderCewek.classList.toggle("selected", selectedGender === "cewek");
+
+      closetOutfitGrid.innerHTML = "";
+      for (const key of OUTFIT_KEYS) {
+        const item = OUTFITS[key];
+        const owned = ownedOutfits.has(key);
+        const equipped = selectedOutfit === key;
+
+        const card = document.createElement("div");
+        card.className = "outfit-card";
+
+        const top = document.createElement("div");
+        top.className = "outfit-card-top";
+
+        const dot = document.createElement("span");
+        dot.className = "swatch-dot";
+        dot.style.background = item.swatch;
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = item.name;
+
+        top.appendChild(dot);
+        top.appendChild(nameSpan);
+        card.appendChild(top);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "outfit-btn";
+
+        if (equipped) {
+          btn.textContent = "Dipakai";
+          btn.classList.add("equipped");
+          btn.disabled = true;
+        } else if (owned) {
+          btn.textContent = "Pakai Baju";
+          btn.onclick = () => {
+            selectedOutfit = key;
+            saveGameProgress();
+            renderCloset();
+            updateHUD();
+            drawScene();
+          };
+        } else if (item.redeemOnly) {
+          btn.textContent = "Kode NEWGAMES";
+          btn.disabled = true;
+        } else if (item.spinOnly) {
+          btn.textContent = "Hadiah Roda";
+          btn.disabled = true;
+        } else {
+          btn.textContent = `Beli (${item.priceCoin} Coin)`;
+          btn.disabled = coins < item.priceCoin;
+          btn.onclick = () => {
+            if (coins >= item.priceCoin) {
+              coins -= item.priceCoin;
+              ownedOutfits.add(key);
+              selectedOutfit = key;
+              saveGameProgress();
+              renderCloset();
+              updateHUD();
+              drawScene();
+              showToast(`Baju ${item.name} dibeli & dipakai!`);
+            }
+          };
+        }
+
+        card.appendChild(btn);
+        closetOutfitGrid.appendChild(card);
+      }
+    }
+
+    function setGenderFromCloset(genderKey) {
+      selectedGender = genderKey;
+      syncSelectionButtons();
+      saveGameProgress();
+      renderCloset();
+      updateHUD();
+      drawScene();
+    }
+
+    function renderShop() {
+      shopDiamondText.textContent = `${diamonds} ◆`;
+      menuDiamondCount.textContent = diamonds;
+      shopStarterWeaponText.textContent = WEAPONS[starterWeaponKey].name;
+      shopListEl.innerHTML = "";
+
+      for (const cat of WEAPON_CATEGORIES) {
+        const keysInCat = WEAPON_KEYS.filter((k) => WEAPONS[k].category === cat.id);
+        if (!keysInCat.length) continue;
+
+        const header = document.createElement("div");
+        header.className = "shop-cat-header";
+        header.textContent = cat.label;
+        shopListEl.appendChild(header);
+
+        for (const key of keysInCat) {
+          const wpn = WEAPONS[key];
+          const owned = ownedWeapons.has(key);
+          const isStarter = starterWeaponKey === key;
+
+          const card = document.createElement("div");
+          card.className = "shop-card";
+
+          const splashInfo = wpn.splashBlocks > 0 ? ` | Ledakan ${wpn.splashBlocks}b` : "";
+          const oneShotInfo = wpn.oneShotNormal ? " | 1x Mati" : "";
+          card.innerHTML = `
+            <div class="shop-card-top">
+              <span>${wpn.name}</span>
+              <span>${owned ? "Dimiliki" : `${wpn.priceDiamond} ◆`}</span>
+            </div>
+            <div class="shop-card-meta">Drop ${wpn.dropRatePercent}% | Rad ${wpn.rangeBlocks}b${splashInfo}${oneShotInfo}</div>
+          `;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "shop-action-btn";
+
+          if (isStarter) {
+            btn.textContent = "Senjata Awal Aktif";
+            btn.classList.add("equipped");
+            btn.disabled = true;
+          } else if (owned) {
+            btn.textContent = "Pakai Jadi Senjata Awal";
+            btn.onclick = () => {
+              starterWeaponKey = key;
+              if (isPlaying) applyWeaponToPlayer(key);
+              saveGameProgress();
+              renderShop();
+              updateHUD();
+            };
+          } else {
+            btn.textContent = `Beli (${wpn.priceDiamond} ◆)`;
+            btn.disabled = diamonds < wpn.priceDiamond;
+            btn.onclick = () => {
+              if (diamonds >= wpn.priceDiamond) {
+                diamonds -= wpn.priceDiamond;
+                ownedWeapons.add(key);
+                starterWeaponKey = key;
+                if (isPlaying) applyWeaponToPlayer(key);
+                saveGameProgress();
+                renderShop();
+                updateHUD();
+                showToast(`Membeli & memakai ${wpn.name}!`);
+              }
+            };
+          }
+
+          card.appendChild(btn);
+          shopListEl.appendChild(card);
+        }
+      }
+    }
+
+    function pauseForOverlayIfPlaying() {
+      if (isPlaying && !isPaused) {
+        isPaused = true;
+        resumeAfterOverlay = true;
+        firing = false;
+        resetJoystick();
+        resetAimStick();
+      } else {
+        resumeAfterOverlay = false;
+      }
+    }
+
+    function resumeIfNeeded() {
+      if (
+        resumeAfterOverlay &&
+        isPlaying &&
+        redeemOverlay.classList.contains("hidden") &&
+        wheelOverlay.classList.contains("hidden") &&
+        bagOverlay.classList.contains("hidden") &&
+        closetOverlay.classList.contains("hidden") &&
+        shopOverlay.classList.contains("hidden") &&
+        musicOverlay.classList.contains("hidden")
+      ) {
+        isPaused = false;
+        resumeAfterOverlay = false;
+        lastTime = performance.now();
+        requestAnimationFrame(mainLoop);
+      }
+    }
+
+    function goToMainMenu() {
+      isPlaying = false;
+      isPaused = false;
+      resumeAfterOverlay = false;
+      firing = false;
+      pendingSwapWeaponKey = null;
+      resetJoystick();
+      resetAimStick();
+      bossHud.classList.remove("active");
+      redeemOverlay.classList.add("hidden");
+      wheelOverlay.classList.add("hidden");
+      bagOverlay.classList.add("hidden");
+      closetOverlay.classList.add("hidden");
+      shopOverlay.classList.add("hidden");
+      musicOverlay.classList.add("hidden");
+      crateSwapOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      startOverlay.classList.remove("hidden");
+      saveGameProgress();
+      updateHUD();
+    }
+
+    function openRedeem(pauseActiveGame) {
+      ensureAudioContext();
+      wheelOverlay.classList.add("hidden");
+      bagOverlay.classList.add("hidden");
+      closetOverlay.classList.add("hidden");
+      shopOverlay.classList.add("hidden");
+      musicOverlay.classList.add("hidden");
+      redeemStatusText.style.color = "#86efac";
+      redeemStatusText.textContent = "Kode aktif selamanya: NEWGAMES";
+      if (pauseActiveGame) pauseForOverlayIfPlaying();
+      redeemOverlay.classList.remove("hidden");
+    }
+
+    function closeRedeem() {
+      redeemOverlay.classList.add("hidden");
+      resumeIfNeeded();
+    }
+
+    function openWheel(pauseActiveGame) {
+      ensureAudioContext();
+      redeemOverlay.classList.add("hidden");
+      bagOverlay.classList.add("hidden");
+      closetOverlay.classList.add("hidden");
+      shopOverlay.classList.add("hidden");
+      musicOverlay.classList.add("hidden");
+      renderWheelUI();
+      if (pauseActiveGame) pauseForOverlayIfPlaying();
+      wheelOverlay.classList.remove("hidden");
+    }
+
+    function closeWheel() {
+      if (isSpinningWheel) return;
+      wheelOverlay.classList.add("hidden");
+      resumeIfNeeded();
+    }
+
+    function openBag(pauseActiveGame) {
+      ensureAudioContext();
+      redeemOverlay.classList.add("hidden");
+      wheelOverlay.classList.add("hidden");
+      closetOverlay.classList.add("hidden");
+      shopOverlay.classList.add("hidden");
+      musicOverlay.classList.add("hidden");
+      renderBag();
+      if (pauseActiveGame) pauseForOverlayIfPlaying();
+      bagOverlay.classList.remove("hidden");
+    }
+
+    function closeBag() {
+      bagOverlay.classList.add("hidden");
+      resumeIfNeeded();
+    }
+
+    function openCloset(pauseActiveGame) {
+      ensureAudioContext();
+      redeemOverlay.classList.add("hidden");
+      wheelOverlay.classList.add("hidden");
+      bagOverlay.classList.add("hidden");
+      shopOverlay.classList.add("hidden");
+      musicOverlay.classList.add("hidden");
+      renderCloset();
+      if (pauseActiveGame) pauseForOverlayIfPlaying();
+      closetOverlay.classList.remove("hidden");
+    }
+
+    function closeCloset() {
+      closetOverlay.classList.add("hidden");
+      resumeIfNeeded();
+    }
+
+    function openShop(pauseActiveGame) {
+      ensureAudioContext();
+      redeemOverlay.classList.add("hidden");
+      wheelOverlay.classList.add("hidden");
+      bagOverlay.classList.add("hidden");
+      closetOverlay.classList.add("hidden");
+      musicOverlay.classList.add("hidden");
+      renderShop();
+      if (pauseActiveGame) pauseForOverlayIfPlaying();
+      shopOverlay.classList.remove("hidden");
+    }
+
+    function closeShop() {
+      shopOverlay.classList.add("hidden");
+      resumeIfNeeded();
+    }
+
+    function openMusicMenu(pauseActiveGame) {
+      ensureAudioContext();
+      redeemOverlay.classList.add("hidden");
+      wheelOverlay.classList.add("hidden");
+      bagOverlay.classList.add("hidden");
+      closetOverlay.classList.add("hidden");
+      shopOverlay.classList.add("hidden");
+      renderMusicList();
+      if (pauseActiveGame) pauseForOverlayIfPlaying();
+      musicOverlay.classList.remove("hidden");
+    }
+
+    function closeMusicMenu() {
+      musicOverlay.classList.add("hidden");
+      resumeIfNeeded();
+    }
+
+    function openCrateSwapModal(weaponKey) {
+      pendingSwapWeaponKey = weaponKey;
+      isPaused = true;
+      firing = false;
+      resetJoystick();
+      resetAimStick();
+
+      const targetWpn = WEAPONS[weaponKey];
+      const curWpn = WEAPONS[currentWeaponKey];
+      crateSwapDesc.textContent = `Game dijeda. Peti berisi ${targetWpn.name} (Drop ${targetWpn.dropRatePercent}%, sementara di sesi ini). Senjata sekarang: ${curWpn.name}. Mau tuker senjata?`;
+      crateSwapOverlay.classList.remove("hidden");
+    }
+
+    function confirmSwapWeapon(shouldSwap) {
+      if (shouldSwap && pendingSwapWeaponKey) {
+        applyWeaponToPlayer(pendingSwapWeaponKey);
+        showToast(`Memakai sementara ${WEAPONS[pendingSwapWeaponKey].name}`);
+      } else {
+        showToast("Tetap pakai senjata sekarang");
+      }
+      pendingSwapWeaponKey = null;
+      crateSwapOverlay.classList.add("hidden");
+      if (isPlaying) {
+        isPaused = false;
+        lastTime = performance.now();
+        requestAnimationFrame(mainLoop);
+      }
+    }
+
+    function selectGender(genderKey, btnEl) {
+      ensureAudioContext();
+      selectedGender = genderKey;
+      document.querySelectorAll("#genderOptions .opt-btn").forEach((b) => b.classList.remove("selected"));
+      if (btnEl) btnEl.classList.add("selected");
+      genderText.textContent = GENDER_LABELS[selectedGender];
+      saveGameProgress();
+      drawScene();
+    }
+
+    function selectArea(areaKey, btnEl) {
+      ensureAudioContext();
+      selectedArea = areaKey;
+      document.querySelectorAll("#areaOptions .opt-btn").forEach((b) => b.classList.remove("selected"));
+      if (btnEl) btnEl.classList.add("selected");
+      areaText.textContent = AREA_THEMES[selectedArea].label;
+      saveGameProgress();
+      drawScene();
+    }
+
+    function selectDiff(diffKey, btnEl) {
+      ensureAudioContext();
+      selectedDiff = diffKey;
+      document.querySelectorAll("#diffOptions .opt-btn").forEach((b) => b.classList.remove("selected"));
+      if (btnEl) btnEl.classList.add("selected");
+      diffText.textContent = DIFFICULTY_CONFIG[selectedDiff].label;
+      saveGameProgress();
+    }
+
+    function updateCamera() {
+      camera.x = Math.max(0, Math.min(WORLD_WIDTH - canvas.width, player.x - canvas.width / 2));
+      camera.y = Math.max(0, Math.min(WORLD_HEIGHT - canvas.height, player.y - canvas.height / 2));
+    }
+
+    function updateBossHud() {
+      const boss = zombies.find((z) => z.isBoss);
+      if (boss) {
+        bossHud.classList.add("active");
+        bossName.textContent = `BOSS WAVE ${boss.waveNum}`;
+        const curHp = Math.max(0, Math.ceil(boss.hp));
+        bossHpText.textContent = `${curHp} / ${boss.maxHp}`;
+        bossBar.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+      } else {
+        bossHud.classList.remove("active");
+      }
+    }
+
+    function updateHUD() {
+      const hpPercent = Math.max(0, (player.hp / player.maxHp) * 100);
+      hpBar.style.width = `${hpPercent}%`;
+      hpText.textContent = Math.max(0, Math.ceil(player.hp));
+      genderText.textContent = GENDER_LABELS[selectedGender];
+      outfitText.textContent = OUTFITS[selectedOutfit].name;
+      petText.textContent = PETS[equippedPet].name;
+      buffText.textContent = getActiveBuffSummary();
+      areaText.textContent = AREA_THEMES[selectedArea].label;
+      diffText.textContent = DIFFICULTY_CONFIG[selectedDiff].label;
+      weaponText.textContent = WEAPONS[currentWeaponKey].name;
+      coinText.textContent = coins;
+      diamondText.textContent = diamonds;
+      menuDiamondCount.textContent = diamonds;
+      waveText.textContent = wave;
+      remainText.textContent = zombies.length + zombiesRemainingToSpawn;
+      scoreText.textContent = score;
+
+      if (hpPercent > 50) hpBar.style.backgroundColor = "#2ecc71";
+      else if (hpPercent > 25) hpBar.style.backgroundColor = "#f1c40f";
+      else hpBar.style.backgroundColor = "#e74c3c";
+
+      updateBossHud();
+    }
+
+    function isZombieSeenByPlayer(z) {
+      return (
+        z.x + z.radius >= camera.x &&
+        z.x - z.radius <= camera.x + canvas.width &&
+        z.y + z.radius >= camera.y &&
+        z.y - z.radius <= camera.y + canvas.height
+      );
+    }
+
+    function findSeenZombieAutoAimTarget(refAngle) {
+      const wpn = WEAPONS[currentWeaponKey];
+      const maxRangePx = wpn.rangeBlocks * GRID_SIZE;
+
+      let best = null;
+      let bestScore = Infinity;
+
+      for (const z of zombies) {
+        if (!isZombieSeenByPlayer(z)) continue;
+        const dist = Math.hypot(z.x - player.x, z.y - player.y);
+        if (dist > maxRangePx + z.radius) continue;
+
+        const angToZ = Math.atan2(z.y - player.y, z.x - player.x);
+        const angleDiff = Math.abs(Math.atan2(Math.sin(angToZ - refAngle), Math.cos(angToZ - refAngle)));
+
+        if (angleDiff <= 1.05) {
+          const scoreVal = angleDiff * 300 + dist * 0.15;
+          if (scoreVal < bestScore) {
+            bestScore = scoreVal;
+            best = z;
+          }
+        }
+      }
+
+      return best;
+    }
+
+    function shootBullet(now) {
+      if (now - lastShotTime < player.fireCooldown) return;
+      lastShotTime = now;
+
+      const wpn = WEAPONS[currentWeaponKey];
+      const maxRangePx = wpn.rangeBlocks * GRID_SIZE;
+      const gunLateral = -2.2;
+      const gunForward = player.radius + (wpn.len || 18) - 4;
+      const tipX = player.x + Math.cos(player.angle) * gunForward - Math.sin(player.angle) * gunLateral;
+      const tipY = player.y + Math.sin(player.angle) * gunForward + Math.cos(player.angle) * gunLateral;
+      const dmgMult = activeBuffSec.damage2x > 0 ? 2 : 1;
+      const dmg = Math.max(5, Math.round(BASE_WEAPON_DAMAGE * wpn.damageMult * dmgMult));
+
+      playGunshotSound(currentWeaponKey);
+
+      for (let i = 0; i < wpn.pellets; i++) {
+        const spreadOffset = wpn.pellets === 1
+          ? 0
+          : ((i - (wpn.pellets - 1) / 2) * wpn.spread);
+        const shotAngle = player.angle + spreadOffset;
+
+        bullets.push({
+          x: tipX,
+          y: tipY,
+          startX: tipX,
+          startY: tipY,
+          maxRange: maxRangePx,
+          vx: Math.cos(shotAngle) * wpn.bulletSpeed,
+          vy: Math.sin(shotAngle) * wpn.bulletSpeed,
+          radius: currentWeaponKey === "bazooka" ? 7 : currentWeaponKey === "m82" ? 6 : 5,
+          damage: dmg,
+          oneShotNormal: Boolean(wpn.oneShotNormal),
+          splashRadius: (wpn.splashBlocks || 0) * GRID_SIZE,
+          color: wpn.color
+        });
+      }
+    }
+
+    function handleZombieDeath(index) {
+      const z = zombies[index];
+      if (!z) return;
+      if (lockedZombie === z) lockedZombie = null;
+
+      const zx = z.x;
+      const zy = z.y;
+      const wasBoss = z.isBoss;
+
+      zombies.splice(index, 1);
+      createParticles(zx, zy, z.skinColor, wasBoss ? 22 : 10);
+      score += wasBoss ? 150 : 10;
+
+      if (!wasBoss) {
+        maybeDropCrate(zx, zy);
+      }
+      updateHUD();
+    }
+
+    function triggerBazookaExplosion(centerX, centerY, splashRadius, dmg) {
+      createParticles(centerX, centerY, "#fb7185", 20);
+      createParticles(centerX, centerY, "#facc15", 12);
+      explosions.push({
+        x: centerX,
+        y: centerY,
+        radius: 10,
+        maxRadius: splashRadius,
+        alpha: 0.95
+      });
+
+      for (let i = zombies.length - 1; i >= 0; i--) {
+        const z = zombies[i];
+        if (Math.hypot(z.x - centerX, z.y - centerY) <= splashRadius + z.radius) {
+          if (!z.isBoss) {
+            z.hp = 0;
+          } else {
+            z.hp -= dmg;
+            updateBossHud();
+          }
+          if (z.hp <= 0) handleZombieDeath(i);
+        }
+      }
+    }
+
+    function spawnZombie() {
+      const cfg = DIFFICULTY_CONFIG[selectedDiff];
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 360 + Math.random() * 320;
+      const x = Math.max(25, Math.min(WORLD_WIDTH - 25, player.x + Math.cos(ang) * dist));
+      const y = Math.max(25, Math.min(WORLD_HEIGHT - 25, player.y + Math.sin(ang) * dist));
+      const maxHp = getZombieHpForWave(wave, selectedDiff);
+      const shirts = ["#64748b", "#78350f", "#3f6212", "#475569"];
+
+      const zObj = {
+        x,
+        y,
+        radius: 17,
+        speed: (1.2 + Math.min(2.2, wave * 0.12) + Math.random() * 0.3) * cfg.speedMult,
+        hp: maxHp,
+        maxHp,
+        damage: Math.round(10 * cfg.damageMult),
+        skinColor: "#86b87c",
+        shirtColor: shirts[Math.floor(Math.random() * shirts.length)],
+        pantsColor: "#1e293b",
+        isBoss: false,
+        walkPhase: Math.random() * Math.PI * 2,
+        lastHitTime: 0
+      };
+      resolveCircleObstacles(zObj);
+      zombies.push(zObj);
+    }
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxRadius = rect.width / 2 - 14;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxRadius && dist > 0) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joyMove.x = dx / maxRadius;
+      joyMove.y = dy / maxRadius;
+    }
+
+    function resetJoystick() {
+      movePointerId = null;
+      joyMove.x = 0;
+      joyMove.y = 0;
+      joystickKnob.style.transform = "translate(-50%, -50%)";
+    }
+
+    function updateAimStick(clientX, clientY) {
+      const rect = aimFirePad.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxOffset = rect.width / 2 - 24;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxOffset && dist > 0) {
+        dx = (dx / dist) * maxOffset;
+        dy = (dy / dist) * maxOffset;
+      }
+
+      fireStick.style.transform = `translate(${dx}px, ${dy}px)`;
+      if (dist > 6) {
+        manualAimAngle = Math.atan2(dy, dx);
+        hasManualAim = true;
+      }
+    }
+
+    function resetAimStick() {
+      aimPointerId = null;
+      firing = false;
+      fireStick.classList.remove("active");
+      fireStick.style.transform = "translate(0px, 0px)";
+    }
+
+    function stepGame(now, dtSec = 0.016) {
+      if (isPaused) return;
+      updateBuffTimers(dtSec);
+
+      let dx = joyMove.x;
+      let dy = joyMove.y;
+      if (keys["KeyW"] || keys["ArrowUp"]) dy -= 1;
+      if (keys["KeyS"] || keys["ArrowDown"]) dy += 1;
+      if (keys["KeyA"] || keys["ArrowLeft"]) dx -= 1;
+      if (keys["KeyD"] || keys["ArrowRight"]) dx += 1;
+
+      const mag = Math.hypot(dx, dy);
+      if (mag > 1) {
+        dx /= mag;
+        dy /= mag;
+      }
+
+      if (mag > 0.05) {
+        player.walkPhase += 0.28 * (activeBuffSec.speed2x > 0 ? 1.4 : 1);
+      }
+
+      const activeSpeed = player.speed * (activeBuffSec.speed2x > 0 ? 2 : 1);
+      player.x += dx * activeSpeed;
+      player.y += dy * activeSpeed;
+      resolveCircleObstacles(player);
+      updateCamera();
+
+      if (equippedPet !== "none") {
+        const targetX = player.x - Math.cos(player.angle) * 28 - Math.sin(player.angle) * 16;
+        const targetY = player.y - Math.sin(player.angle) * 28 + Math.cos(player.angle) * 16;
+        const pdx = targetX - petFollower.x;
+        const pdy = targetY - petFollower.y;
+        const pdist = Math.hypot(pdx, pdy);
+        if (pdist > 6) {
+          const stepSpd = Math.min(pdist, activeSpeed * 0.95 + 1.2);
+          petFollower.x += (pdx / pdist) * stepSpd;
+          petFollower.y += (pdy / pdist) * stepSpd;
+          petFollower.walkPhase += 0.3;
+        }
+      }
+
+      const baseAngle = hasManualAim ? manualAimAngle : player.angle;
+      lockedZombie = findSeenZombieAutoAimTarget(baseAngle);
+      player.angle = lockedZombie
+        ? Math.atan2(lockedZombie.y - player.y, lockedZombie.x - player.x)
+        : baseAngle;
+
+      if (firing) shootBullet(now);
+
+      if (zombiesRemainingToSpawn > 0) {
+        const spawnInterval = Math.max(350, 1100 - wave * 45);
+        if (now - lastSpawnTime > spawnInterval) {
+          lastSpawnTime = now;
+          spawnZombie();
+          zombiesRemainingToSpawn -= 1;
+          updateHUD();
+        }
+      } else if (zombies.length === 0) {
+        if (!waitingNextWave) {
+          waitingNextWave = true;
+          nextWaveReadyAt = now + 1800;
+          showToast(`Wave ${wave} selesai! Menyiapkan Wave ${wave + 1}...`);
+        } else if (now >= nextWaveReadyAt) {
+          startWave(wave + 1);
+        }
+      }
+
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (bulletHitsObstacle(b)) {
+          createParticles(b.x, b.y, b.color || "#cbd5e1", 5);
+          if (b.splashRadius > 0) {
+            triggerBazookaExplosion(b.x, b.y, b.splashRadius, b.damage);
+          }
+          bullets.splice(i, 1);
+          continue;
+        }
+
+        let hit = false;
+        for (let zIdx = 0; zIdx < zombies.length; zIdx++) {
+          const z = zombies[zIdx];
+          if (Math.hypot(b.x - z.x, b.y - z.y) < b.radius + z.radius) {
+            hit = true;
+            if (b.splashRadius > 0) {
+              triggerBazookaExplosion(b.x, b.y, b.splashRadius, b.damage);
+            } else {
+              if (b.oneShotNormal && !z.isBoss) {
+                z.hp = 0;
+              } else {
+                z.hp -= b.damage;
+              }
+              if (z.isBoss) updateBossHud();
+              if (z.hp <= 0) handleZombieDeath(zIdx);
+            }
+            break;
+          }
+        }
+
+        if (hit) {
+          bullets.splice(i, 1);
+          continue;
+        }
+
+        const traveled = Math.hypot(b.x - b.startX, b.y - b.startY);
+        if (traveled >= b.maxRange || b.x < 0 || b.x > WORLD_WIDTH || b.y < 0 || b.y > WORLD_HEIGHT) {
+          if (b.splashRadius > 0 && traveled >= b.maxRange) {
+            triggerBazookaExplosion(b.x, b.y, b.splashRadius, b.damage);
+          }
+          bullets.splice(i, 1);
+        }
+      }
+
+      for (let i = zombies.length - 1; i >= 0; i--) {
+        const z = zombies[i];
+        const ang = Math.atan2(player.y - z.y, player.x - z.x);
+        z.x += Math.cos(ang) * z.speed;
+        z.y += Math.sin(ang) * z.speed;
+        resolveCircleObstacles(z);
+        z.walkPhase += 0.24 * Math.max(0.8, z.speed);
+
+        const touchDist = player.radius + z.radius;
+        const distToPlayer = Math.hypot(player.x - z.x, player.y - z.y);
+        if (distToPlayer < touchDist) {
+          const nx = distToPlayer > 0 ? (z.x - player.x) / distToPlayer : Math.cos(ang);
+          const ny = distToPlayer > 0 ? (z.y - player.y) / distToPlayer : Math.sin(ang);
+          z.x = player.x + nx * (touchDist + 4);
+          z.y = player.y + ny * (touchDist + 4);
+          resolveCircleObstacles(z);
+
+          if (now - z.lastHitTime >= 650) {
+            z.lastHitTime = now;
+            player.hp -= z.damage;
+            updateHUD();
+
+            if (player.hp <= 0) {
+              isPlaying = false;
+              isPaused = false;
+              saveGameProgress();
+              resetAimStick();
+              resetJoystick();
+              bossHud.classList.remove("active");
+              finalStats.textContent = `Skor akhir kamu: ${score} | Area: ${AREA_THEMES[selectedArea].label} | Mode: ${DIFFICULTY_CONFIG[selectedDiff].label} | Wave ${wave}`;
+              gameOverOverlay.classList.remove("hidden");
+              return;
+            }
+          }
+        }
+      }
+
+      for (let i = crates.length - 1; i >= 0; i--) {
+        const c = crates[i];
+        if (Math.hypot(player.x - c.x, player.y - c.y) < player.radius + c.size) {
+          crates.splice(i, 1);
+
+          if (c.rewardType === "coin") {
+            const gain = activeBuffSec.coin2x > 0 ? c.amount * 2 : c.amount;
+            coins += gain;
+            saveGameProgress();
+            createParticles(c.x, c.y, "#facc15", 10);
+            showToast(`+${gain} Coin`);
+            updateHUD();
+          } else if (c.rewardType === "diamond") {
+            const gain = activeBuffSec.diamond2x > 0 ? c.amount * 2 : c.amount;
+            diamonds += gain;
+            saveGameProgress();
+            createParticles(c.x, c.y, "#38bdf8", 12);
+            showToast(`+${gain} Diamond`);
+            updateHUD();
+          } else if (c.rewardType === "weapon") {
+            createParticles(c.x, c.y, WEAPONS[c.weaponKey].color, 12);
+            openCrateSwapModal(c.weaponKey);
+            return;
+          }
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = explosions.length - 1; i >= 0; i--) {
+        const ex = explosions[i];
+        ex.radius += (ex.maxRadius - ex.radius) * 0.25 + 2;
+        ex.alpha -= 0.06;
+        if (ex.alpha <= 0) explosions.splice(i, 1);
+      }
+    }
+
+    function drawPvzZombieBody(z) {
+      const s = z.isBoss ? 1.55 : 1;
+      const stride = Math.sin(z.walkPhase) * 6.5 * s;
+      const liftL = Math.max(0, Math.cos(z.walkPhase)) * 3 * s;
+      const liftR = Math.max(0, -Math.cos(z.walkPhase)) * 3 * s;
+
+      ctx.save();
+      ctx.translate(z.x, z.y);
+      ctx.rotate(Math.atan2(player.y - z.y, player.x - z.x));
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+      ctx.beginPath();
+      ctx.ellipse(0, 12 * s, 15 * s, 8 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = z.pantsColor;
+      ctx.fillRect(-5 * s + stride, -11 * s - liftL * 0.3, 8.5 * s, 6.5 * s);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(-1 * s + stride, -10.5 * s, 4 * s, 5.5 * s);
+
+      ctx.fillStyle = z.pantsColor;
+      ctx.fillRect(-5 * s - stride, 4.5 * s - liftR * 0.3, 8.5 * s, 6.5 * s);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(-1 * s - stride, 5 * s, 4 * s, 5.5 * s);
+
+      ctx.fillStyle = z.shirtColor;
+      ctx.beginPath();
+      ctx.roundRect(-8 * s, -11 * s, 14 * s, 22 * s, 4 * s);
+      ctx.fill();
+
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(-2 * s, -2 * s, 8 * s, 4 * s);
+
+      ctx.strokeStyle = z.skinColor;
+      ctx.lineWidth = 5 * s;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(2 * s, -8 * s);
+      ctx.lineTo(15.5 * s + stride * 0.35, -6 * s);
+      ctx.moveTo(2 * s, 8 * s);
+      ctx.lineTo(15.5 * s - stride * 0.35, 6 * s);
+      ctx.stroke();
+
+      ctx.fillStyle = z.skinColor;
+      ctx.beginPath();
+      ctx.arc(4 * s, 0, 11 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fef9c3";
+      ctx.beginPath();
+      ctx.arc(8 * s, -4 * s, 3.2 * s, 0, Math.PI * 2);
+      ctx.arc(8 * s, 4 * s, 3.2 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(9 * s, -4 * s, 1.3 * s, 0, Math.PI * 2);
+      ctx.arc(9 * s, 4 * s, 1.3 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#3f1d24";
+      ctx.beginPath();
+      ctx.ellipse(12 * s, 0, 2.2 * s, 4 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (z.isBoss) {
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.moveTo(0, -8 * s);
+        ctx.lineTo(6 * s, -4 * s);
+        ctx.lineTo(2 * s, 0);
+        ctx.lineTo(6 * s, 4 * s);
+        ctx.lineTo(0, 8 * s);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (z === lockedZombie) {
+        ctx.strokeStyle = "#ffd43b";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius + 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPetFollower() {
+      if (equippedPet === "none" || !PETS[equippedPet]) return;
+      const p = PETS[equippedPet];
+      const bob = Math.sin(petFollower.walkPhase) * 2.2;
+      const stride = Math.sin(petFollower.walkPhase) * 3.5;
+
+      ctx.save();
+      ctx.translate(petFollower.x, petFollower.y);
+      ctx.rotate(player.angle);
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 9, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = p.bodyColor;
+      ctx.fillRect(-3 + stride, -6, 5, 3);
+      ctx.fillRect(-3 - stride, 3, 5, 3);
+
+      ctx.beginPath();
+      ctx.ellipse(-1, bob * 0.4, 8, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = p.earColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.lineTo(-14, -4 + Math.cos(petFollower.walkPhase) * 3);
+      ctx.stroke();
+
+      ctx.fillStyle = p.bodyColor;
+      ctx.beginPath();
+      ctx.arc(5, bob * 0.4, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = p.earColor;
+      ctx.beginPath();
+      ctx.moveTo(4, -3 + bob * 0.4);
+      ctx.lineTo(7, -8 + bob * 0.4);
+      ctx.lineTo(8, -2 + bob * 0.4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(4, 3 + bob * 0.4);
+      ctx.lineTo(7, 8 + bob * 0.4);
+      ctx.lineTo(8, 2 + bob * 0.4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(7.5, -1.8 + bob * 0.4, 1.1, 0, Math.PI * 2);
+      ctx.arc(7.5, 1.8 + bob * 0.4, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function getShirtFillStyle(outfitKey) {
+      const outfit = OUTFITS[outfitKey] || OUTFITS.hitam;
+      if (outfit.color === "rainbow") {
+        const grad = ctx.createLinearGradient(-8, -12, 8, 12);
+        grad.addColorStop(0.0, "#ef4444");
+        grad.addColorStop(0.25, "#f59e0b");
+        grad.addColorStop(0.5, "#22c55e");
+        grad.addColorStop(0.75, "#3b82f6");
+        grad.addColorStop(1.0, "#a855f7");
+        return grad;
+      }
+      if (outfit.color === "christmas") {
+        const grad = ctx.createLinearGradient(-8, -12, 8, 12);
+        grad.addColorStop(0.0, "#dc2626");
+        grad.addColorStop(0.65, "#b91c1c");
+        grad.addColorStop(0.65, "#f8fafc");
+        grad.addColorStop(1.0, "#e2e8f0");
+        return grad;
+      }
+      if (outfit.color === "christmas_redeem") {
+        const grad = ctx.createLinearGradient(-8, -12, 8, 12);
+        grad.addColorStop(0.0, "#15803d");
+        grad.addColorStop(0.6, "#166534");
+        grad.addColorStop(0.6, "#facc15");
+        grad.addColorStop(1.0, "#eab308");
+        return grad;
+      }
+      return outfit.color;
+    }
+
+    function drawPlayerCharacter() {
+      const isFemale = selectedGender === "cewek";
+      const heightScale = isFemale ? 1.12 : 1.0;
+      const stride = Math.sin(player.walkPhase) * 5.5;
+      const stepBob = Math.sin(player.walkPhase * 2) * 2.2;
+      const wpn = WEAPONS[currentWeaponKey];
+      const shirtStyle = getShirtFillStyle(selectedOutfit);
+
+      const gunOffsetY = firing ? -2.2 : 5.5 + stepBob;
+      const gunLength = wpn.len || 19;
+      const gunThickness = wpn.thick || 7;
+
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+      ctx.scale(1, heightScale);
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 15, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = isFemale ? "#334155" : "#1e3a8a";
+      ctx.fillRect(-5 + stride, -10.5, 8, 6.5);
+      ctx.fillRect(-5 - stride, 4, 8, 6.5);
+
+      ctx.fillStyle = shirtStyle;
+      if (isFemale) {
+        ctx.beginPath();
+        ctx.roundRect(-7, -8.5, 12, 17, 5);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.roundRect(-8, -12, 14, 24, 4);
+        ctx.fill();
+      }
+
+      if (selectedOutfit === "natal" || selectedOutfit === "natal_redeem") {
+        ctx.fillStyle = selectedOutfit === "natal_redeem" ? "#ef4444" : "#facc15";
+        ctx.fillRect(-2, -11, 3.5, 22);
+      }
+
+      ctx.strokeStyle = "#fed7aa";
+      ctx.lineWidth = isFemale ? 3.8 : 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(12, gunOffsetY);
+      ctx.moveTo(0, 6);
+      ctx.lineTo(12, gunOffsetY + 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(10, gunOffsetY - gunThickness / 2, gunLength, gunThickness);
+      ctx.fillStyle = wpn.color;
+      ctx.fillRect(13, gunOffsetY - 2, Math.min(8, gunLength - 8), 4);
+
+      ctx.fillStyle = "#fed7aa";
+      ctx.beginPath();
+      ctx.arc(3, 0, 10.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isFemale) {
+        const hairWave = Math.sin(player.walkPhase) * 2.8;
+
+        ctx.fillStyle = "#581c87";
+        ctx.beginPath();
+        ctx.moveTo(4, -11.5);
+        ctx.lineTo(-17, -12 + hairWave);
+        ctx.quadraticCurveTo(-24, 0 + hairWave * 0.6, -17, 12 + hairWave);
+        ctx.lineTo(4, 11.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#7e22ce";
+        ctx.beginPath();
+        ctx.arc(0.5, 0, 12.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fed7aa";
+        ctx.beginPath();
+        ctx.arc(5.5, 0, 7.6, -1.05, 1.05);
+        ctx.fill();
+
+        ctx.fillStyle = "#9333ea";
+        ctx.beginPath();
+        ctx.arc(3.5, -2.5, 8.2, -1.2, 0.2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(0.5, 0, 11.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fed7aa";
+        ctx.beginPath();
+        ctx.arc(5.5, 0, 7.4, -1.0, 1.0);
+        ctx.fill();
+      }
+
+      if (selectedOutfit === "natal" || selectedOutfit === "natal_redeem") {
+        ctx.fillStyle = selectedOutfit === "natal_redeem" ? "#15803d" : "#dc2626";
+        ctx.beginPath();
+        ctx.moveTo(2, -9);
+        ctx.lineTo(-12, 0);
+        ctx.lineTo(2, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = selectedOutfit === "natal_redeem" ? "#facc15" : "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(-12, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(8.2, -3.2, 1.7, 0, Math.PI * 2);
+      ctx.arc(8.2, 3.2, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function draw3dBuilding(b) {
+      const h3 = b.height3d || 36;
+      const camCenterX = camera.x + canvas.width / 2;
+      const camCenterY = camera.y + canvas.height / 2;
+      const bCenterX = b.x + b.w / 2;
+      const bCenterY = b.y + b.h / 2;
+
+      const liftX = ((bCenterX - camCenterX) / (canvas.width * 0.75)) * (h3 * 0.45);
+      const liftY = -h3 * 0.65 + ((bCenterY - camCenterY) / (canvas.height * 0.75)) * (h3 * 0.25);
+
+      const topX = b.x + liftX;
+      const topY = b.y + liftY;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+      ctx.fillRect(b.x + 8, b.y + 8, b.w, b.h);
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+
+      ctx.fillStyle = b.wall;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x + b.w, b.y);
+      ctx.lineTo(b.x + b.w, b.y + b.h);
+      ctx.lineTo(b.x, b.y + b.h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#1f2937";
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y + b.h);
+      ctx.lineTo(topX, topY + b.h);
+      ctx.lineTo(topX + b.w, topY + b.h);
+      ctx.lineTo(b.x + b.w, b.y + b.h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(b.x + b.w, b.y);
+      ctx.lineTo(topX + b.w, topY);
+      ctx.lineTo(topX + b.w, topY + b.h);
+      ctx.lineTo(b.x + b.w, b.y + b.h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = b.roof;
+      ctx.fillRect(topX, topY, b.w, b.h);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(topX, topY, b.w, b.h);
+
+      ctx.fillStyle = "rgba(253, 224, 71, 0.35)";
+      for (let wx = topX + 16; wx < topX + b.w - 20; wx += 28) {
+        for (let wy = topY + 16; wy < topY + b.h - 20; wy += 26) {
+          ctx.fillRect(wx, wy, 12, 10);
+        }
+      }
+    }
+
+    function draw3dHouse(h) {
+      const h3 = h.height3d || 24;
+      const liftX = ((h.x + h.w / 2 - (camera.x + canvas.width / 2)) / (canvas.width * 0.8)) * (h3 * 0.35);
+      const liftY = -h3 * 0.6;
+      const topX = h.x + liftX;
+      const topY = h.y + liftY;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+      ctx.fillRect(h.x + 5, h.y + 5, h.w, h.h);
+
+      ctx.fillStyle = h.wall;
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath();
+      ctx.moveTo(h.x, h.y + h.h);
+      ctx.lineTo(topX, topY + h.h);
+      ctx.lineTo(topX + h.w, topY + h.h);
+      ctx.lineTo(h.x + h.w, h.y + h.h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = h.roof;
+      ctx.fillRect(topX, topY, h.w, h.h);
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(topX, topY, h.w, h.h);
+    }
+
+    function draw3dTree(t, leafMain, leafLight) {
+      const h3 = t.height3d || 20;
+      const liftX = ((t.x - (camera.x + canvas.width / 2)) / (canvas.width * 0.8)) * (h3 * 0.35);
+      const liftY = -h3 * 0.55;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(t.x + 4, t.y + 5, t.r * 0.85, t.r * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#5c3a21";
+      ctx.lineWidth = Math.max(5, t.r * 0.35);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(t.x, t.y + 4);
+      ctx.lineTo(t.x + liftX * 0.6, t.y + liftY * 0.6);
+      ctx.stroke();
+
+      ctx.fillStyle = leafMain;
+      ctx.beginPath();
+      ctx.arc(t.x + liftX, t.y + liftY, t.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = leafLight;
+      ctx.beginPath();
+      ctx.arc(t.x + liftX - 3, t.y + liftY - 3, t.r * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawMinimap() {
+      const mapSize = 112;
+      const pad = 12;
+      const mx = canvas.width - mapSize - pad;
+      const my = pad;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+      ctx.fillRect(mx, my, mapSize, mapSize);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx, my, mapSize, mapSize);
+
+      const scaleX = mapSize / WORLD_WIDTH;
+      const scaleY = mapSize / WORLD_HEIGHT;
+
+      for (const z of zombies) {
+        const zx = mx + z.x * scaleX;
+        const zy = my + z.y * scaleY;
+        ctx.fillStyle = z.isBoss ? "#f43f5e" : "#4ade80";
+        ctx.beginPath();
+        ctx.arc(zx, zy, z.isBoss ? 3.5 : 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const px = mx + player.x * scaleX;
+      const py = my + player.y * scaleY;
+      ctx.fillStyle = selectedGender === "cewek" ? "#f472b6" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 9px sans-serif";
+      ctx.fillText("MINIMAP", mx + 5, my + 11);
+      ctx.restore();
+    }
+
+    function drawScene() {
+      const theme = AREA_THEMES[selectedArea];
+      ctx.fillStyle = theme.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(-camera.x, -camera.y);
+
+      if (selectedArea === "kota") {
+        ctx.fillStyle = theme.road;
+        for (let r = 600; r < WORLD_WIDTH; r += 840) {
+          ctx.fillRect(r - 42, 0, 84, WORLD_HEIGHT);
+          ctx.fillRect(0, r - 42, WORLD_WIDTH, 84);
+        }
+        ctx.strokeStyle = theme.roadLine;
+        ctx.setLineDash([16, 16]);
+        ctx.lineWidth = 2;
+        for (let r = 600; r < WORLD_WIDTH; r += 840) {
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.lineTo(r, WORLD_HEIGHT);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, r);
+          ctx.lineTo(WORLD_WIDTH, r);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+
+      if (selectedArea === "desa") {
+        ctx.fillStyle = theme.path;
+        for (let p = 600; p < WORLD_WIDTH; p += 960) {
+          ctx.fillRect(p - 24, 0, 48, WORLD_HEIGHT);
+          ctx.fillRect(0, p - 24, WORLD_WIDTH, 48);
+        }
+      }
+
+      ctx.strokeStyle = theme.grid;
+      ctx.lineWidth = 1;
+      const startX = Math.floor(camera.x / GRID_SIZE) * GRID_SIZE;
+      const endX = Math.min(WORLD_WIDTH, camera.x + canvas.width + GRID_SIZE);
+      const startY = Math.floor(camera.y / GRID_SIZE) * GRID_SIZE;
+      const endY = Math.min(WORLD_HEIGHT, camera.y + canvas.height + GRID_SIZE);
+
+      for (let x = startX; x <= endX; x += GRID_SIZE) {
+        ctx.beginPath();
+        ctx.moveTo(x, startY);
+        ctx.lineTo(x, endY);
+        ctx.stroke();
+      }
+      for (let y = startY; y <= endY; y += GRID_SIZE) {
+        ctx.beginPath();
+        ctx.moveTo(startX, y);
+        ctx.lineTo(endX, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#ff5252";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+      if (selectedArea === "kota") {
+        for (const pk of cityParks) {
+          ctx.fillStyle = "#1b4332";
+          ctx.fillRect(pk.x, pk.y, pk.w, pk.h);
+          ctx.strokeStyle = "#40916c";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(pk.x, pk.y, pk.w, pk.h);
+        }
+      }
+
+      for (const c of crates) {
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(c.x - c.size / 2, c.y - c.size / 2, c.size, c.size);
+        ctx.strokeStyle = "#fde68a";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(c.x - c.size / 2, c.y - c.size / 2, c.size, c.size);
+
+        if (c.rewardType === "coin") {
+          ctx.fillStyle = "#facc15";
+        } else if (c.rewardType === "diamond") {
+          ctx.fillStyle = "#38bdf8";
+        } else {
+          ctx.fillStyle = WEAPONS[c.weaponKey].color;
+        }
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const ex of explosions) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ex.alpha);
+        ctx.fillStyle = "rgba(251, 113, 133, 0.35)";
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / 36);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const b of bullets) {
+        ctx.fillStyle = b.color || "#ffd43b";
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const z of zombies) {
+        drawPvzZombieBody(z);
+      }
+
+      const wpn = WEAPONS[currentWeaponKey];
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, wpn.rangeBlocks * GRID_SIZE, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      drawPetFollower();
+      drawPlayerCharacter();
+
+      if (selectedArea === "kota") {
+        for (const b of cityBuildings) {
+          draw3dBuilding(b);
+        }
+      } else if (selectedArea === "desa") {
+        for (const t of villageTrees) draw3dTree(t, "#2d6a4f", "#52b788");
+        for (const h of villageHouses) {
+          draw3dHouse(h);
+        }
+      } else if (selectedArea === "hutan") {
+        for (const t of forestTrees) draw3dTree(t, "#1f7a38", "#2ea84f");
+      }
+
+      ctx.restore();
+
+      drawMinimap();
+    }
+
+    function mainLoop(now) {
+      if (!isPlaying || isPaused) return;
+      if (!lastTime) lastTime = now;
+      const elapsed = now - lastTime;
+      if (elapsed >= 14) {
+        const dtSec = Math.min(0.1, elapsed / 1000);
+        lastTime = now;
+        stepGame(now, dtSec);
+        drawScene();
+      }
+      if (isPlaying && !isPaused) requestAnimationFrame(mainLoop);
+    }
+
+    function startGameNow() {
+      ensureAudioContext();
+      score = 0;
+      bullets = [];
+      zombies = [];
+      crates = [];
+      particles = [];
+      explosions = [];
+      lockedZombie = null;
+      pendingSwapWeaponKey = null;
+      hasManualAim = false;
+      isPaused = false;
+      resumeAfterOverlay = false;
+      resetJoystick();
+      resetAimStick();
+      bossHud.classList.remove("active");
+      crateSwapOverlay.classList.add("hidden");
+      redeemOverlay.classList.add("hidden");
+      wheelOverlay.classList.add("hidden");
+      bagOverlay.classList.add("hidden");
+      closetOverlay.classList.add("hidden");
+      shopOverlay.classList.add("hidden");
+      musicOverlay.classList.add("hidden");
+
+      player.x = WORLD_WIDTH / 2;
+      player.y = WORLD_HEIGHT / 2;
+      resolveCircleObstacles(player);
+      petFollower.x = player.x - 28;
+      petFollower.y = player.y + 24;
+      player.hp = player.maxHp;
+      player.damage = BASE_WEAPON_DAMAGE;
+      applyWeaponToPlayer(starterWeaponKey);
+
+      lastShotTime = 0;
+      lastSpawnTime = performance.now();
+      lastTime = 0;
+
+      startWave(1);
+      updateCamera();
+      updateHUD();
+      drawScene();
+
+      startOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      isPlaying = true;
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement === passcodeInput || document.activeElement === redeemInput) return;
+      keys[e.code] = true;
+    });
+    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (isPaused) return;
+      const rect = canvas.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const sy = (e.clientY - rect.top) * (canvas.height / rect.height);
+      manualAimAngle = Math.atan2((sy + camera.y) - player.y, (sx + camera.x) - player.x);
+      hasManualAim = true;
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (e.button === 0 && isPlaying && !isPaused) {
+        ensureAudioContext();
+        firing = true;
+        shootBullet(performance.now());
+      }
+    });
+
+    window.addEventListener("mouseup", (e) => {
+      if (e.button === 0) firing = false;
+    });
+
+    joystickZone.addEventListener("pointerdown", (e) => {
+      if (isPaused) return;
+      movePointerId = e.pointerId;
+      joystickZone.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joystickZone.addEventListener("pointermove", (e) => {
+      if (e.pointerId === movePointerId && !isPaused) updateJoystick(e.clientX, e.clientY);
+    });
+
+    joystickZone.addEventListener("pointerup", (e) => {
+      if (e.pointerId === movePointerId) resetJoystick();
+    });
+
+    joystickZone.addEventListener("pointercancel", resetJoystick);
+
+    fireStick.addEventListener("pointerdown", (e) => {
+      if (isPaused) return;
+      e.stopPropagation();
+      ensureAudioContext();
+      aimPointerId = e.pointerId;
+      fireStick.setPointerCapture(e.pointerId);
+      firing = true;
+      fireStick.classList.add("active");
+      updateAimStick(e.clientX, e.clientY);
+      if (isPlaying) shootBullet(performance.now());
+    });
+
+    fireStick.addEventListener("pointermove", (e) => {
+      if (e.pointerId === aimPointerId && !isPaused) updateAimStick(e.clientX, e.clientY);
+    });
+
+    fireStick.addEventListener("pointerup", (e) => {
+      if (e.pointerId === aimPointerId) resetAimStick();
+    });
+
+    fireStick.addEventListener("pointercancel", resetAimStick);
+
+    loadGameProgress();
+    syncSelectionButtons();
+    renderMusicList();
+    renderWheelCanvas();
+    updateCamera();
+    updateHUD();
+    drawScene();
+  </script>
+</body>
+</html>
